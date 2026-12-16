@@ -1,4 +1,4 @@
-// The owner rule of the ports plugin: people's forwards go through the owner's relay (the Pi's Radius sign-in), so only
+// The owner rule of the ports plugin: people's forwards go through the owner's relay, so only
 // an owner opens, makes public and closes them in Settings. A declaration policy the rungs can't express (an Admin need
 // not be an owner), checked in the methods Manage gives.
 

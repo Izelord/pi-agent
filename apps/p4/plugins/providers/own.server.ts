@@ -392,12 +392,12 @@ export const ProviderCatalog = providersPlugin.local("provider-catalog", {
  * account's models as summaries (`rows`, the rows its `models` list reads, cut from its provider's catalog,
  * `ProviderCatalog`; none while it has no row of that provider, its provider is gone or can't be loaded), whether they
  * can be listed (`catalog`: failed while its provider's module won't load), when they were last refreshed
- * (`refreshedAt`) and a Refresh now (`refresh`; an OpenRouter or Radius login's own catalog once it has one,
+ * (`refreshedAt`) and a Refresh now (`refresh`; an OpenRouter login's own catalog once it has one,
  * `account-catalog.ts`, else its provider's), and one of them as pi-ai's definition (plain JSON; `null`: it has no
  * such model). Live once its provider's catalog is.
  */
 export const ModelProviderAccount = providersPlugin.local("model-provider-account", {
-	// When its models were last refreshed and a Refresh: its own catalog's (OpenRouter, Radius) or its provider's.
+	// When its models were last refreshed and a Refresh: its own catalog's (OpenRouter) or its provider's.
 	version: 3,
 	params: { provider: ProviderId, providerType: ProviderTypeId },
 	members: {

@@ -34,7 +34,6 @@ describe("an open Chromium tab reconnects after backend downtime", { skip: !brow
 				PORT: String(port),
 				P2_DATA_DIR: join(root, "data"),
 				P2_FAKE: "1",
-				P2_RADIUS: "0",
 				P2_DEV_RESUME: "[]",
 			},
 		});

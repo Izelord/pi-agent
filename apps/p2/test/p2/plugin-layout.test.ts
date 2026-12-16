@@ -29,8 +29,6 @@ const SHARED = [
 	"@earendil-works/pi-ai/models",
 	"@earendil-works/pi-ai/providers/all",
 	"@earendil-works/pi-ai/providers/faux",
-	"@earendil-works/pi-ai/providers/radius",
-	"@earendil-works/pi-ai/providers/radius-config",
 	"@earendil-works/pi-codemode",
 	"@earendil-works/pi-durable",
 	"@earendil-works/pi-durable/codemode",

@@ -17,7 +17,6 @@ import { Button, Card, Heading, Input, Stack, Text } from "@earendil-works/elano
 import { idOf, PI_WORKSPACE, type Problem, type WorkspaceId, withAbortSignal } from "@earendil-works/p4/v1";
 import { MachineV1 } from "@earendil-works/p4/v1/environments";
 import type { Location } from "@earendil-works/p4/v1/harness";
-import { RadiusAccount } from "@earendil-works/p4/v1/radius";
 import {
 	type Access,
 	AddThing,
@@ -214,11 +213,6 @@ function Steps({
 									value={null}
 									workspace={pi}
 								/>
-								<RadiusButton
-									onClick={() => look({ type: "radius", settings: {} })}
-									pending={looking.pending}
-									pi={pi}
-								/>
 							</Stack>
 						</Stack>
 						<RestoreMachines pi={pi} />
@@ -361,37 +355,6 @@ function Restored() {
 				<ReloadWhenBack />
 			</Stack>
 		</Card>
-	);
-}
-
-/** What the Radius button reads of the Radius thing: its sign-in. */
-const ACCOUNT = ["account"] as const;
-
-/** Restore from Radius, once Pi `pi` is signed in to Radius; nothing before (nor while the Radius plugin is off). */
-function RadiusButton({
-	pi,
-	pending,
-	onClick,
-}: {
-	readonly pi: WorkspaceId;
-	readonly pending: boolean;
-	readonly onClick: () => void;
-}) {
-	const { t } = useMessages(messages);
-	const listed = useThings(pi, { kind: RadiusAccount });
-	const row = listed.kind === "ready" ? listed.rows[0] : undefined;
-	const hold = useThing(RadiusAccount, pi, row === undefined ? undefined : idOf(RadiusAccount, row), ACCOUNT);
-	if (hold.kind !== "ready" || hold.held.data.account.status !== "signedIn") return null;
-	return (
-		<Button
-			data-backup-restore-radius=""
-			density="compact"
-			disabled={pending}
-			hierarchy="secondary"
-			onClick={onClick}
-		>
-			{t("radius")}
-		</Button>
 	);
 }
 

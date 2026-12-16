@@ -35,7 +35,7 @@ import { type World, world } from "./world.ts";
 
 const testNames = plugin("test");
 
-/** A thing server code keeps (a Radius model provider's shape): its `making` writes data its `deleted` clears. */
+/** A thing server code keeps (a plugin-made model provider's shape): its `making` writes data its `deleted` clears. */
 const Kept = testNames.thing("kept", {
 	version: 1,
 	make: { atLeast: editor },

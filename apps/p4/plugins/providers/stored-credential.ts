@@ -89,8 +89,7 @@ export async function authorizeStored(
 	} catch (error) {
 		reportError(`providers: ${stored.thing}: its request auth failed`, nameOf(error), ctx);
 		if (authorization.needsSignIn) throw needsSignIn(stored.thing);
-		// pi-ai's OAuth refusal outside a refresh (its `toAuth` refusing a credential, one of another Radius gateway,
-		// say) needs a sign-in again as a failed refresh does, while the row still selects that credential (a sign-in
+		// pi-ai's OAuth refusal outside a refresh (its `toAuth` refusing a credential) needs a sign-in again as a failed refresh does, while the row still selects that credential (a sign-in
 		// again meanwhile is not cooled).
 		if (isOAuthRefusal(error) && (await settleStored(row, stored.token, { failedAt: epochNow() }, ctx))) {
 			throw needsSignIn(stored.thing);

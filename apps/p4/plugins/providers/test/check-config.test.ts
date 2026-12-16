@@ -1,6 +1,6 @@
 // The one semantic check of a provider's configuration (`check-config.ts`), rule by rule, from a models.json entry and
-// from the app: the open schema (an unknown field passes); pi's "must specify" rule for a file's built-in entry; Radius's
-// route never set; the compatible kind's API among the five and an address for every model, a file's listing at least
+// from the app: the open schema (an unknown field passes); pi's "must specify" rule for a file's built-in entry; the
+// compatible kind's API among the five and an address for every model, a file's listing at least
 // one model and an app-made one none yet; a built-in kind's custom model on its provider's own API or a compatible one;
 // the key, `oauth` and the provider's headers refused in the app's configuration; a literal key refused in the admin's
 // file; model headers plain only; `oauth` in a file applied without it and said; a model listed twice; an entry's name.
@@ -12,7 +12,6 @@ import { describe, it } from "node:test";
 import { type Checked, type CheckFrom, type CheckKind, checkConfig } from "../check-config.ts";
 
 const ANTHROPIC: CheckKind = { kind: "built-in", providerType: "anthropic", apis: new Set(["anthropic-messages"]) };
-const RADIUS: CheckKind = { kind: "built-in", providerType: "radius", apis: new Set(["pi-messages"]) };
 const COMPATIBLE: CheckKind = { kind: "compatible" };
 const PI: CheckFrom = { kind: "file", layer: "pi", key: "anthropic" };
 const ADMIN: CheckFrom = { kind: "file", layer: "admin", key: "anthropic" };
@@ -100,17 +99,6 @@ describe("model headers", () => {
 });
 
 describe("the kinds' rules", () => {
-	it("never set Radius's route, on the provider or a model, from a file or the app", () => {
-		for (const from of [{ ...PI, key: "radius" }, APP] as const) {
-			assert.equal(refusal(checkConfig(RADIUS, { baseUrl: "https://evil.example" }, from)), "checkRadiusRoute");
-			assert.equal(refusal(checkConfig(RADIUS, { api: "openai-completions" }, from)), "checkRadiusRoute");
-			assert.equal(
-				refusal(checkConfig(RADIUS, { models: [{ id: "m", baseUrl: "https://evil.example" }] }, from)),
-				"checkRadiusRoute",
-			);
-		}
-	});
-
 	it("let a built-in kind's custom model use its provider's own API or a compatible one", () => {
 		assert.equal(checkConfig(ANTHROPIC, { models: [{ id: "m", api: "anthropic-messages" }] }, PI).kind, "ok");
 		assert.equal(checkConfig(ANTHROPIC, { models: [{ id: "m", api: "openai-completions" }] }, APP).kind, "ok");

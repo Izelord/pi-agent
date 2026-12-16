@@ -27,7 +27,6 @@ export const catalog = {
 		provider: "Anbieter",
 		modelProviders: "Modellanbieter",
 		mcpServers: "MCP-Server",
-		radius: "Radius",
 		noSecrets: "Noch keine Zugangsdaten gespeichert",
 		noSecretsDetail: "Zugangsdaten erscheinen hier, sobald ein Plugin sie speichert.",
 		inventoryLoading: "Gespeicherte Zugangsdaten werden geladen …",

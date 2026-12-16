@@ -1,5 +1,5 @@
 // The page stand-ins the stored page slots' site tests share (the coding rail's width and switch, the Terminals
-// list's width, Radius's steps put off, the model picker's recent providers, the composer's draft): a page as Anna on a
+// list's width, the model picker's recent providers, the composer's draft): a page as Anna on a
 // storage the test seeds, what its storage holds now, a wrapper drawing its children once the page knows its person (so
 // their first render reads the stored value), a remount that waits for the old mount to go and the new one to come, a
 // storage that is full, and a drag of a splitter's border by pointer events.

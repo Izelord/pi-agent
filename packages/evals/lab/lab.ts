@@ -64,7 +64,7 @@ async function run(args: string[]): Promise<void> {
 		args: dash === -1 ? args : args.slice(0, dash),
 		allowPositionals: true,
 		options: {
-			model: { type: "string", default: "radius/deepseek-v4.1-flash" },
+			model: { type: "string", default: "openrouter/deepseek/deepseek-v4.1-flash" },
 			thinking: { type: "string", default: "high" },
 			reps: { type: "string", default: "3" },
 			parallel: { type: "string", default: "1" },
@@ -381,7 +381,7 @@ async function evalPackage(args: string[]): Promise<void> {
 		args,
 		allowPositionals: true,
 		options: {
-			model: { type: "string", default: "radius/deepseek-v4.1-flash" },
+			model: { type: "string", default: "openrouter/deepseek/deepseek-v4.1-flash" },
 			reps: { type: "string", default: "3" },
 			parallel: { type: "string", default: "1" },
 			file: { type: "string", default: "evals/codemode-tools.eval.ts" },

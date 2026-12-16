@@ -101,7 +101,6 @@ export const catalog = {
 		checkModelTwice: (model: string) => `Das Modell ${model} steht zweimal da.`,
 		checkModelHeaders:
 			"Die Header eines Modells nehmen nur feste Werte: eine Variable oder ein Befehl gehört zum Anbieter.",
-		checkRadiusRoute: "Radius' Adresse kommt mit seiner Anmeldung: baseUrl und api lassen sich nicht setzen.",
 		checkEmpty: 'Gib "baseUrl", "headers", "compat", "modelOverrides", "models", "apiKey" oder "authHeader" an.',
 		checkModelApi: (model: string) => `Modell ${model}: an diese API kann pi hier nicht senden.`,
 		checkNoModels: "Nennt keine Modelle.",

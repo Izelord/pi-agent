@@ -37,7 +37,7 @@ export { createFitImagesExtension, fitImages } from "@earendil-works/pi-durable/
 export { StoreStorage } from "@earendil-works/pi-durable/storage/store";
 export { createCodingTools, type ImageProcessor, imageLimits } from "@earendil-works/pi-durable/tools";
 // pi-env's client, for machine kinds' environments (This device through its daemon, remote machines: an SSH host's
-// connection, a Radius machine's relayed channel as a `Transport`) and programs started there with plain pipes
+// connection, or a relayed channel as a `Transport`) and programs started there with plain pipes
 // (`openProcess`) and HTTP requests sent from there (`connectionFetch`: `pi-env http` on its connection); the daemons
 // it starts are found by `piEnvDaemons` (exported below).
 export {

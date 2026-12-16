@@ -7,7 +7,8 @@
 // store refuses a caller who is no owner, and any owner as the person (the caller included), at the write's turn.
 // `setOwner` gives a person the owner flag with their Admin row at Pi in one commit, or takes both (their other rows
 // stay); one already so writes nothing; it refuses a caller who is no owner and taking the flag from the machine's
-// owner (the last owner too), at the write's turn; the machine's owner's row says so (`machineOwner`).
+// owner (the last owner too), at the write's turn; the machine's owner's row says so (`machineOwner`). A person a plugin's roster enrolled is the plugin's: an owner
+// neither removes them nor makes them an owner.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -27,6 +28,7 @@ import { ids, refused, within } from "@earendil-works/p4/v1/testing";
 import { ThingsStore } from "../../src/things/contract.server.ts";
 import { partyKey } from "../../src/things/contract.ts";
 import { PersonRoles } from "../../src/things/lists.ts";
+import { enrollmentSource } from "../../src/things/people.ts";
 import { RoleWrites } from "../../src/things/role-rows.ts";
 import { NO_PARENT } from "../../src/things/tables.ts";
 import { eventually } from "../until.ts";
@@ -236,6 +238,19 @@ describe("an owner removes a person or ends their sign-ins", () => {
 		});
 		assert.deepEqual(ended, [], "nobody signed out");
 		assert.equal(w.rows("persons").length, 3, "nobody removed");
+	});
+});
+
+describe("a person a plugin's roster enrolled", () => {
+	it("is neither removed nor made an owner by an owner: the plugin manages them", async () => {
+		const madeBy = enrollmentSource(ids.plugin("test.roster"));
+		const bob = await store.createPerson({ name: "Bob", madeBy }, context);
+		await holding(owner, async (ref, ctx) => {
+			await refused(ref.removePerson({ person: bob }, ctx), "invalid", "personPluginManaged");
+			await refused(ref.setOwner({ person: bob, owner: true }, ctx), "invalid", "personPluginManaged");
+		});
+		assert.equal(w.rows("persons").find((row) => row.person === bob)?.owner, 0, "not an owner");
+		assert.deepEqual(ended, [], "nobody signed out");
 	});
 });
 

@@ -18,25 +18,13 @@ import {
 	useReadable,
 } from "@p2/app/v1/web";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import {
-	type Enrollment,
-	type EnvSummary,
-	Envs,
-	type EnvTest,
-	type EnvUser,
-	type Installed,
-	installedReady,
-	type MachineListing,
-	type RadiusMachine,
-	type SandboxStatus,
-} from "./contract.ts";
+import { type EnvSummary, Envs, type EnvTest, type EnvUser, type SandboxStatus } from "./contract.ts";
 import { SecretsSection } from "./SecretsSection.tsx";
 import {
 	DEFAULT_DISK_GB,
 	ENV_NAME,
 	type EnvConfig,
 	type GondolinEnvConfig,
-	type RadiusEnvConfig,
 	type SandboxMount,
 	type SshEnvConfig,
 } from "./schema.ts";
@@ -103,40 +91,6 @@ function sshConfigOf(draft: SshDraft): EnvConfig {
 		...(Object.keys(shellEnv).length ? { shellEnv } : {}),
 	};
 }
-/** A machine running `pi-env agent`, reached through Radius: its server and the shell settings commands get. */
-type RadiusDraft = { name: string; server: string; shellPath: string; loginShell: boolean; shellEnv: string };
-function radiusDraftOf(name: string, config: RadiusEnvConfig): RadiusDraft {
-	return {
-		name,
-		server: config.server,
-		shellPath: config.shellPath ?? "",
-		loginShell: config.loginShell ?? false,
-		shellEnv: shellEnvText(config.shellEnv),
-	};
-}
-function radiusConfigOf(draft: RadiusDraft): EnvConfig {
-	const shellEnv = parseShellEnv(draft.shellEnv);
-	return {
-		type: "radius",
-		server: draft.server,
-		...(draft.shellPath.trim() ? { shellPath: draft.shellPath.trim() } : {}),
-		...(draft.loginShell ? { loginShell: true } : {}),
-		...(Object.keys(shellEnv).length ? { shellEnv } : {}),
-	};
-}
-/** Machine `server` as the last listing has it; `removed` once a complete listing no longer has it. */
-type MachineState = { kind: "listed"; machine: RadiusMachine } | { kind: "removed" } | { kind: "unknown" };
-function machineState(listing: MachineListing | undefined, server: string): MachineState {
-	if (listing?.kind !== "listed") return { kind: "unknown" };
-	const machine = listing.machines.find((each) => each.server === server);
-	return machine ? { kind: "listed", machine } : { kind: "removed" };
-}
-/** A list row's word on a Radius machine: offline or removed as Radius says, else its last test. */
-function machineSummary(state: MachineState, test: EnvTest | undefined): string {
-	if (state.kind === "removed") return "Removed from Radius";
-	if (state.kind === "listed" && state.machine.status === "offline") return "Offline";
-	return testSummary(test);
-}
 
 /** An environment saved or deleted while its call is in flight. */
 type EnvGuess =
@@ -196,17 +150,22 @@ function sandboxConfigOf(draft: SandboxDraft): EnvConfig {
 	};
 }
 
-/** The edited screen: an SSH environment, a sandbox or a Radius machine, new or saved. */
+/**
+ * The edited screen: an SSH environment or a sandbox, new or saved, or an older p2's entry of a machine reached through
+ * Radius, which can only be deleted.
+ */
 type Editing =
 	| { kind: "ssh"; draft: SshDraft; existing: boolean }
 	| { kind: "gondolin"; draft: SandboxDraft; existing: boolean }
-	| { kind: "radius"; draft: RadiusDraft; existing: boolean };
+	| { kind: "radius"; draft: { name: string }; existing: true };
 function editingOf(env: EnvSummary): Editing {
 	if (env.config.type === "ssh") return { kind: "ssh", draft: sshDraftOf(env.name, env.config), existing: true };
-	if (env.config.type === "radius")
-		return { kind: "radius", draft: radiusDraftOf(env.name, env.config), existing: true };
+	if (env.config.type === "radius") return { kind: "radius", draft: { name: env.name }, existing: true };
 	return { kind: "gondolin", draft: sandboxDraftOf(env.name, env.config), existing: true };
 }
+/** Why an older p2's entry of a machine reached through Radius can only be deleted. */
+const NO_RADIUS = "Machines reached through Radius are not supported";
+
 /** Locator prefix of a new sandbox's screen, followed by its preset host (env names cannot start with `+`). */
 const NEW_SANDBOX = "+sandbox:";
 
@@ -517,7 +476,7 @@ function SshFields({
 	);
 }
 
-/** The shell commands run with and the variables they get, for SSH environments and Radius machines. */
+/** The shell commands run with and the variables they get, for SSH environments. */
 function ShellFields({
 	draft,
 	update,
@@ -549,208 +508,6 @@ function ShellFields({
 		</>
 	);
 }
-
-/** A Radius machine's screen: which machine it is, as Radius lists it, and the shell settings. */
-function RadiusFields({
-	draft,
-	state,
-	update,
-}: {
-	draft: RadiusDraft;
-	state: MachineState;
-	update: (patch: Partial<RadiusDraft>) => void;
-}) {
-	return (
-		<>
-			<div className="notice env-test">
-				<p>
-					<strong>Radius machine</strong>
-					{state.kind === "listed" && state.machine.name ? ` · ${state.machine.name}` : ""}
-					{state.kind === "listed" ? ` · ${state.machine.status}` : ""}
-					{state.kind === "listed" && state.machine.status !== "online"
-						? ` · seen ${new Date(state.machine.lastSeenAt).toLocaleString()}`
-						: ""}
-					{state.kind === "removed" ? " · removed from Radius" : ""}
-				</p>
-				<p className="muted small mono">{draft.server}</p>
-				<p className="muted small">
-					{state.kind === "removed"
-						? "Radius no longer lists it: its agent cannot connect. Remove it here, or enroll the machine again."
-						: "It runs pi-env agent as a service and is reached through Radius with this server's sign-in, never over SSH."}
-				</p>
-			</div>
-			<ShellFields draft={draft} update={update} />
-		</>
-	);
-}
-
-/** How often the sheet lists the owner's machines again while it shows an enrollment code. */
-const ENROLLING_REFRESH_MS = 10_000;
-
-/**
- * "Add machine": an enrollment code with the commands that install pi-env agent on another machine. The machine becomes
- * an environment once its agent connected; while the code shows, the machines are listed again every few seconds.
- */
-function AddMachine({ service }: { service: Ref<typeof Envs> }) {
-	const [enrollment, setEnrollment] = useState<Enrollment>();
-	const [error, setError] = useState<string>();
-	// Minting a code is long work with no guess to show: its pending state labels the button.
-	const [, work, enrolling] = useOptimisticCall(null, keep, (reason) => setError(errorText(reason)));
-	const enroll = () => {
-		setError(undefined);
-		work(null, async () => setEnrollment(await service.enroll({}, BACKGROUND_CONTEXT)));
-	};
-	useEffect(() => {
-		if (!enrollment) return;
-		const timer = setInterval(
-			// The listing's own state says when it failed.
-			() => void service.refreshMachines({}, BACKGROUND_CONTEXT).catch(() => {}),
-			ENROLLING_REFRESH_MS,
-		);
-		return () => clearInterval(timer);
-	}, [service, enrollment]);
-	return (
-		<>
-			{enrollment ? (
-				<div className="stack env-enrollment">
-					<p className="muted small">
-						Run one of these on the machine; it installs pi-env agent as a service and enrolls it with Radius. The
-						code works once, until {new Date(enrollment.expiresAt).toLocaleTimeString()}.
-					</p>
-					<span className="label">Linux, macOS, Termux</span>
-					<textarea className="input mono" rows={3} readOnly value={enrollment.install.sh} />
-					<CopyButton text={enrollment.install.sh} label="Copy command" />
-					<span className="label">Windows (PowerShell)</span>
-					<textarea className="input mono" rows={3} readOnly value={enrollment.install.ps1} />
-					<CopyButton text={enrollment.install.ps1} label="Copy command" />
-					<p className="muted small">The machine shows up above once its agent connected.</p>
-					<button type="button" className="text-action" onClick={() => setEnrollment(undefined)}>
-						Done
-					</button>
-				</div>
-			) : (
-				<button type="button" className="row-button" disabled={enrolling} onClick={enroll}>
-					<span>
-						<PlusIcon size={14} /> {enrolling ? "Getting a code…" : "Add machine through Radius"}
-					</span>
-				</button>
-			)}
-			{error && (
-				<p className="notice error" role="alert">
-					{error}
-				</p>
-			)}
-		</>
-	);
-}
-
-/**
- * "Install permanently through Radius" on a tested SSH environment: installs pi-env agent there as a service, then,
- * once the owner confirms, makes the environment a Radius machine under the same name, keeping its shell settings. An
- * agent that may not keep running (no service, or systemd without lingering) is offered only once Radius lists it
- * online; the installer's notes say what to do meanwhile. Installing again re-enrolls the same machine.
- */
-function InstallSection({
-	service,
-	name,
-	config,
-	blocked,
-	machines,
-	onCheck,
-	onSwitch,
-}: {
-	service: Ref<typeof Envs>;
-	name: string;
-	config: SshEnvConfig;
-	blocked: boolean;
-	machines: readonly RadiusMachine[] | undefined;
-	onCheck: () => Promise<unknown>;
-	onSwitch: (config: EnvConfig) => void;
-}) {
-	const [installed, setInstalled] = useState<Installed>();
-	const [error, setError] = useState<string>();
-	// Installing and checking are long work with no guess to show: their pending state labels the buttons.
-	const [, work, working] = useOptimisticCall(null, keep, (reason) => setError(errorText(reason)));
-	const install = () => {
-		setError(undefined);
-		work(null, async () => setInstalled(await service.install({ name }, BACKGROUND_CONTEXT)));
-	};
-	const ready = installed !== undefined && installedReady(installed, machines);
-	return (
-		<div className="stack env-install">
-			<span className="label">Permanent</span>
-			{installed ? (
-				<>
-					<p className="small">
-						pi-env agent runs on {name} ({installed.service === "none" ? "not as a service" : installed.service}
-						{installed.linger === false ? ", stops when you log out" : ""}), enrolled with Radius as{" "}
-						<span className="mono">{installed.server}</span>.
-					</p>
-					{installed.notes.map((note) => (
-						<p key={note} className="small mono env-install-note">
-							{note}
-						</p>
-					))}
-					{ready ? (
-						<p className="muted small">
-							Reach {name} through Radius from now on? Sessions keep working there; SSH is no longer used.
-						</p>
-					) : (
-						<p className="muted small">
-							Start the agent as the notes say; {name} can be reached through Radius once it is connected.
-						</p>
-					)}
-					<div className="inline-form">
-						{ready ? (
-							<button
-								type="button"
-								className="button primary"
-								onClick={() =>
-									onSwitch({
-										type: "radius",
-										server: installed.server,
-										...(config.shellPath === undefined ? {} : { shellPath: config.shellPath }),
-										...(config.loginShell ? { loginShell: true } : {}),
-										...(config.shellEnv === undefined ? {} : { shellEnv: config.shellEnv }),
-									})
-								}
-							>
-								Use through Radius
-							</button>
-						) : (
-							<button type="button" className="button" disabled={working} onClick={() => work(null, onCheck)}>
-								{working ? "Checking…" : "Check connection"}
-							</button>
-						)}
-						<button type="button" className="text-action" onClick={() => setInstalled(undefined)}>
-							Keep SSH
-						</button>
-					</div>
-				</>
-			) : blocked ? (
-				<p className="muted small">Sandboxes run on {name} over SSH; it stays an SSH environment.</p>
-			) : (
-				<>
-					<p className="muted small">
-						Install pi-env agent on {name} as a service enrolled with Radius: the machine is then reachable
-						without SSH, from wherever this server runs.
-					</p>
-					<button type="button" className="button" disabled={working} onClick={install}>
-						{working ? "Installing…" : "Install permanently through Radius"}
-					</button>
-				</>
-			)}
-			{error && (
-				<p className="notice error" role="alert">
-					{error}
-				</p>
-			)}
-		</div>
-	);
-}
-
-/** The reducer of long work without a guess: the value stays as it is until the work's state arrives. */
-const keep = (value: null): null => value;
 
 /** The host folders a sandbox sees; a new one is entered in place. */
 function FoldersField({
@@ -1057,12 +814,6 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 	);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [confirmReset, setConfirmReset] = useState(false);
-	const listing = useReadable(service?.machines);
-	// The server lists the owner's machines every few minutes; an opened sheet asks for a listing now.
-	useEffect(() => {
-		// The listing's own state says when it failed.
-		void service?.refreshMachines({}, BACKGROUND_CONTEXT).catch(() => {});
-	}, [service]);
 	const filled = useRef<string | null | undefined>(null);
 	useEffect(() => {
 		if (filled.current === screen) return;
@@ -1139,10 +890,6 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 		setEditing((current) =>
 			current?.kind === "gondolin" ? { ...current, draft: { ...current.draft, ...patch } } : current,
 		);
-	const updateRadius = (patch: Partial<RadiusDraft>) =>
-		setEditing((current) =>
-			current?.kind === "radius" ? { ...current, draft: { ...current.draft, ...patch } } : current,
-		);
 	const testNow = async () => {
 		if (!service) return;
 		setTest(await service.test({ name }, BACKGROUND_CONTEXT));
@@ -1155,12 +902,8 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 		setError(undefined);
 		let config: EnvConfig;
 		try {
-			config =
-				editing.kind === "ssh"
-					? sshConfigOf(editing.draft)
-					: editing.kind === "radius"
-						? radiusConfigOf(editing.draft)
-						: sandboxConfigOf(editing.draft);
+			if (editing.kind === "radius") throw new Error(NO_RADIUS);
+			config = editing.kind === "ssh" ? sshConfigOf(editing.draft) : sandboxConfigOf(editing.draft);
 		} catch (reason) {
 			setError(errorText(reason));
 			return undefined;
@@ -1203,7 +946,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 		const sandbox = editing.kind === "gondolin";
 		const hostedSandboxes = editing.kind === "ssh" && existing ? sandboxesOn(name) : [];
 		const vm = vms[name];
-		const ready = Boolean(name && (editing.kind === "radius" ? editing.draft.server : editing.draft.host.trim()));
+		const ready = Boolean(name && editing.kind !== "radius" && editing.draft.host.trim());
 		return (
 			<Sheet title={existing ? name : sandbox ? "New sandbox" : "New environment"} onClose={onClose}>
 				{editing.kind === "gondolin" && (
@@ -1312,11 +1055,9 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 					{editing.kind === "ssh" ? (
 						<SshFields draft={editing.draft} existing={existing} update={updateSsh} />
 					) : editing.kind === "radius" ? (
-						<RadiusFields
-							draft={editing.draft}
-							state={machineState(listing, editing.draft.server)}
-							update={updateRadius}
-						/>
+						<p className="muted small">
+							{NO_RADIUS}: delete this entry, or move its sessions to another location.
+						</p>
 					) : (
 						<SandboxFields
 							draft={editing.draft}
@@ -1350,22 +1091,6 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 				)}
 				{editing.kind === "ssh" && service && (
 					<KeySection service={service} name={name} onKey={(identityFile) => updateSsh({ identityFile })} />
-				)}
-				{editing.kind === "ssh" && existing && service && saved?.config.type === "ssh" && saved.test?.ok && (
-					<InstallSection
-						service={service}
-						name={name}
-						config={saved.config}
-						blocked={hostedSandboxes.length > 0}
-						machines={listing?.kind === "listed" ? listing.machines : undefined}
-						onCheck={() => service.refreshMachines({}, BACKGROUND_CONTEXT)}
-						onSwitch={(config) => {
-							setError(undefined);
-							edit({ kind: "save", name, config }, () => service.save({ name, config }, BACKGROUND_CONTEXT));
-							setEditing(editingOf({ ...saved, config }));
-							setTest(undefined);
-						}}
-					/>
 				)}
 				{test && service && (
 					<TestResult
@@ -1422,14 +1147,11 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 						) : confirmDelete ? (
 							<div className="stack">
 								<span className="small">
-									{editing.kind === "radius" ? `Remove "${name}" from Radius` : `Delete "${name}"`}
+									{`Delete "${name}"`}
 									{sessions > 0
 										? ` anyway? ${plural(sessions, "session")} keep their history, but their tools refuse to run until you move them to another location.`
 										: "?"}
 									{sandbox ? " Its disk, with everything installed in the VM, is removed too." : ""}
-									{editing.kind === "radius"
-										? " Radius revokes its credentials and disconnects its agent; to use it again, enroll it again."
-										: ""}
 								</span>
 								<div className="inline-form">
 									<button
@@ -1444,7 +1166,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 											toScreen(undefined, "close");
 										}}
 									>
-										{editing.kind === "radius" ? "Remove" : "Delete"}
+										Delete
 									</button>
 									<button type="button" className="text-action" onClick={() => setConfirmDelete(false)}>
 										Cancel
@@ -1453,11 +1175,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 							</div>
 						) : (
 							<button type="button" className="text-action danger" onClick={() => setConfirmDelete(true)}>
-								{sandbox
-									? "Delete sandbox"
-									: editing.kind === "radius"
-										? "Remove machine"
-										: "Delete environment"}
+								{sandbox ? "Delete sandbox" : "Delete environment"}
 								{sessions > 0 ? " anyway" : ""}
 							</button>
 						))}
@@ -1471,11 +1189,9 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 	return (
 		<Sheet title="Environments" onClose={onClose}>
 			<p className="muted small">
-				Sessions in a remote environment run their tools on that machine, over SSH or, for a machine running pi-env
-				agent, through Radius; the agent, its history and your credentials stay here. Every machine you enrolled
-				with Radius is listed here; removing one removes it from Radius. SSH keys come from your SSH agent or
-				identity file; passwords are not supported. Sandboxes are VMs on an SSH environment that sessions working in
-				them cannot leave.
+				Sessions in a remote environment run their tools on that machine over SSH; the agent, its history and your
+				credentials stay here. SSH keys come from your SSH agent or identity file; passwords are not supported.
+				Sandboxes are VMs on an SSH environment that sessions working in them cannot leave.
 			</p>
 			{(error || loadError) && (
 				<p className="notice error" role="alert">
@@ -1515,32 +1231,21 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 						)}
 					</div>
 				))}
-				{radiusEnvs.map((entry) => {
-					const state = entry.config.type === "radius" ? machineState(listing, entry.config.server) : undefined;
-					const machineName = state?.kind === "listed" ? state.machine.name : undefined;
-					return (
-						<button key={entry.name} type="button" className="row-button" onClick={() => toScreen(entry.name)}>
-							<span>
-								<strong>{entry.name}</strong>{" "}
-								<span className="muted small">
-									{machineName && machineName !== entry.name ? machineName : "Radius machine"}
-								</span>
-							</span>
-							<small className="row-value">{machineSummary(state ?? { kind: "unknown" }, entry.test)}</small>
-							<ChevronIcon />
-						</button>
-					);
-				})}
+				{radiusEnvs.map((entry) => (
+					<button key={entry.name} type="button" className="row-button" onClick={() => toScreen(entry.name)}>
+						<span>
+							<strong>{entry.name}</strong> <span className="muted small">Radius machine</span>
+						</span>
+						<small className="row-value">Not supported</small>
+						<ChevronIcon />
+					</button>
+				))}
 				{envs && !envs.length && <p className="empty-note">No environments yet.</p>}
-				{listing?.kind === "failed" && (
-					<p className="muted small">Radius did not list your machines: {listing.error}</p>
-				)}
 				<button type="button" className="row-button" onClick={() => toScreen("")}>
 					<span>
 						<PlusIcon size={14} /> Add SSH environment
 					</span>
 				</button>
-				{service && listing?.kind !== "signedOut" && <AddMachine service={service} />}
 			</div>
 			<div className="list">
 				<span className="label">This device</span>

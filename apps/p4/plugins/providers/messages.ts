@@ -112,7 +112,6 @@ export const messages = providersPlugin.messages({
 		checkAdminLiteral: 'A key in a file every user of this machine can read: use "$NAME" or "!command" instead.',
 		checkModelTwice: (model: string) => `Model ${model} is listed twice.`,
 		checkModelHeaders: "A model's headers take plain values: a variable or a command goes on the provider.",
-		checkRadiusRoute: "Radius's address comes with its sign-in: baseUrl and api can't be set.",
 		checkEmpty: 'Must specify "baseUrl", "headers", "compat", "modelOverrides", "models", "apiKey" or "authHeader".',
 		checkModelApi: (model: string) => `Model ${model}: pi can't send to that API here.`,
 		checkNoModels: "Lists no models.",

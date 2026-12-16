@@ -1,7 +1,7 @@
 // The owner's restore card (`restore-card.tsx`) in a browser, on the home app of a fresh Pi with every built-in
 // plugin: the owner of a new Pi sees it first on Home, with its machines (This device alone: the line pointing at Add a
-// machine) and Add a machine, which opens the add sheet; while the Pi is not signed in to Radius the card offers only a
-// folder, no Radius button (it shows once the Pi is signed in); a member present in Pi gets no card, nor does the owner
+// machine) and Add a machine, which opens the add sheet; the card offers a folder; a member present in Pi gets no
+// card, nor does the owner
 // once a session exists (the Pi is in use). The owner's card on a phone, the cards not shown on a desktop (one run
 // each: they assert the same at both widths). Skipped without `P4_BROWSER_TESTS=1` and `CHROMIUM_BIN`.
 
@@ -66,7 +66,7 @@ function present(selector: string): string {
 }
 
 describe("the restore card", { skip: BROWSER_SKIP }, () => {
-	it("shows a new Pi's owner where a backup may be, a folder only while the Pi is signed out of Radius (phone)", async () => {
+	it("shows a new Pi's owner where a backup may be, a folder (phone)", async () => {
 		const { page } = await freshPi(PHONE, "owner");
 		try {
 			const { browser } = page;
@@ -87,7 +87,6 @@ describe("the restore card", { skip: BROWSER_SKIP }, () => {
 				`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`,
 			);
 			await browser.wait(`document.querySelector("[role=dialog]") === null`);
-			assert.equal(await browser.evaluate(present("[data-backup-restore-radius]")), false, "no Radius signed out");
 			assert.deepEqual(page.server.errors, []);
 		} finally {
 			await page.close(context);

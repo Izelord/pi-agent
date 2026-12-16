@@ -93,12 +93,6 @@ function builtInRefusal(
 	from: CheckFrom,
 ): MessageData | undefined {
 	const models = entry.models ?? [];
-	if (kind.providerType === "radius") {
-		if (entry.baseUrl !== undefined || entry.api !== undefined) return messages.message("checkRadiusRoute");
-		if (models.some((model) => model.baseUrl !== undefined || model.api !== undefined)) {
-			return messages.message("checkRadiusRoute");
-		}
-	}
 	// pi's rule: an entry must say something (a file's only: the app's configuration may be empty).
 	if (
 		from.kind === "file" &&

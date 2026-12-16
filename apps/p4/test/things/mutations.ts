@@ -3237,7 +3237,7 @@ const PEOPLE: readonly Mutation[] = [
 		file: "src/things/people.ts",
 		find: "\n\trequireLocallyManaged(row.madeByKey);\n",
 		replace: "\n",
-		tests: ["plugins/radius/test/roster-sync.test.ts"],
+		tests: ["test/things/all-people.test.ts"],
 		fails: "Missing expected rejection",
 	},
 	{
@@ -3245,7 +3245,7 @@ const PEOPLE: readonly Mutation[] = [
 		file: "src/things/people.ts",
 		find: "if (owner && row.owner === 0) requireLocallyManaged(row.madeByKey);",
 		replace: "",
-		tests: ["plugins/radius/test/roster-sync.test.ts"],
+		tests: ["test/things/all-people.test.ts"],
 		fails: "Missing expected rejection",
 	},
 	{

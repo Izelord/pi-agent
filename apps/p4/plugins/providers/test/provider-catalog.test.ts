@@ -5,9 +5,9 @@
 // at once, as an empty list (a catalog with no models) does; a failed check (an error, a non-empty answer with nothing
 // usable) keeps the last catalog, its file and its time, and waits a quarter of an hour while there is no catalog at
 // all, else four hours, also when only its save failed; models p4 can't use left out of pi.dev's answer and of the file,
-// each id listed once; an unreadable file counts as missing; only built-in providers but Radius are fetched, and
-// nothing while the server fetches no catalog; an account's models follow the catalog live, and its cut (a provider
-// that cuts, as Copilot) is made from the live catalog at sign-in and at a token's rotation. A Refresh (`refresh`, a
+// each id listed once; an unreadable file counts as missing; nothing is fetched while the server fetches no catalog;
+// an account's models follow the catalog live, and its cut (a provider that cuts, as Copilot) is made from the live
+// catalog at sign-in and at a token's rotation. A Refresh (`refresh`, a
 // kind's `refreshModels` under Manage) checks at once whatever the last check's time, and fails with words the page
 // shows.
 
@@ -361,15 +361,6 @@ describe("the catalog", () => {
 		stand.answer = () => catalog([remoteModel("claude-catalog-new")]);
 		await holdingCatalog((ref) => hasModel(ref, "claude-catalog-new"));
 	});
-
-	it("is fetched for pi-ai's built-in providers only, Radius not", async () => {
-		await holdingCatalog(async (radius) => {
-			assert.deepEqual(radius.refreshedAt.value, { kind: "none" });
-			// Anthropic's catalog, never saved, is checked at once: its check ends after Radius's schedule would have run.
-			await holdingCatalog(checkedOnce);
-		}, own.providerType("radius"));
-		assert.equal(requestsOf("radius").length, 0);
-	});
 });
 
 describe("a server that fetches no catalog", () => {
@@ -399,12 +390,6 @@ describe("a Refresh", () => {
 			const after = ref.refreshedAt.value;
 			assert.ok(after.kind === "refreshed" && before.kind === "refreshed" && after.at > before.at, "its time moved");
 		});
-	});
-
-	it("is refused for a provider without a catalog (Radius)", async () => {
-		await holdingCatalog(async (radius) => {
-			await refused(radius.refresh({}, context), "invalid", "noCatalog");
-		}, own.providerType("radius"));
 	});
 
 	it("is a model provider's `refreshModels` under Manage", async () => {

@@ -42,7 +42,7 @@ export function serveBuiltInKind(
 				source: self.derive([row, store.notFollowed], ([{ rows }, notFollowed]) =>
 					sourceInfo(rows[0]?.source ?? STORED, notFollowed),
 				),
-				// Its account's: its own catalog's (OpenRouter, Radius) or its provider's, shared by its provider's accounts.
+				// Its account's: its own catalog's (OpenRouter) or its provider's, shared by its provider's accounts.
 				modelsRefreshedAt: account.refreshedAt,
 				// A thing whose row is gone has the defaults left.
 				promptCache: self.derive([row], ([{ rows }]) => rows[0]?.promptCache ?? DEFAULT_PROMPT_CACHE),

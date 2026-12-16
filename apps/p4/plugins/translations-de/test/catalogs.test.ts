@@ -38,7 +38,6 @@ import { messages as ports } from "@earendil-works/p4/v1/ports";
 import { messages as preferences } from "@earendil-works/p4/v1/preferences";
 import { messages as prompt } from "@earendil-works/p4/v1/prompt";
 import { messages as providers } from "@earendil-works/p4/v1/providers";
-import { messages as radius } from "@earendil-works/p4/v1/radius";
 import { messages as search } from "@earendil-works/p4/v1/search";
 import { messages as secrets } from "@earendil-works/p4/v1/secrets";
 import { messages as sessions } from "@earendil-works/p4/v1/sessions";
@@ -77,7 +76,6 @@ const pluginSources: Record<string, Messages<string, Catalog>> = {
 	"preferences/messages.ts": preferences,
 	"prompt/messages.ts": prompt,
 	"providers/messages.ts": providers,
-	"radius/messages.ts": radius,
 	"search/messages.ts": search,
 	"secrets/messages.ts": secrets,
 	"sessions/messages.ts": sessions,

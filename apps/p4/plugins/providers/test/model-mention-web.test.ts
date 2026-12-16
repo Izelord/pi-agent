@@ -148,13 +148,13 @@ describe("two logins of one provider", () => {
 	it("hint each model with its login's own name, found by it and by the provider's", () => {
 		const personal = ids.thing("p3") as ProviderRows["provider"];
 		const rows: readonly ProviderRows[] = [
-			{ ...ROWS[0]!, name: "Radius", providerName: "Radius" },
-			{ ...ROWS[0]!, provider: personal, name: "Personal Radius", providerName: "Radius" },
+			{ ...ROWS[0]!, name: "OpenRouter", providerName: "OpenRouter" },
+			{ ...ROWS[0]!, provider: personal, name: "Personal OpenRouter", providerName: "OpenRouter" },
 		];
 		const hints = (items: readonly { readonly hint?: string }[]) => [...new Set(items.map(({ hint }) => hint))];
-		assert.deepEqual(hints(matchingModels(rows, "")), ["Personal Radius", "Radius"]);
-		assert.deepEqual(hints(matchingModels(rows, "personal opus")), ["Personal Radius"]);
-		assert.deepEqual(hints(matchingModels(rows, "radius opus")).sort(), ["Personal Radius", "Radius"]);
+		assert.deepEqual(hints(matchingModels(rows, "")), ["Personal OpenRouter", "OpenRouter"]);
+		assert.deepEqual(hints(matchingModels(rows, "personal opus")), ["Personal OpenRouter"]);
+		assert.deepEqual(hints(matchingModels(rows, "openrouter opus")).sort(), ["OpenRouter", "Personal OpenRouter"]);
 	});
 });
 

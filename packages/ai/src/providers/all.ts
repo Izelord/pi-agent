@@ -34,7 +34,6 @@ import { qwenTokenPlanProvider } from "./qwen-token-plan.ts";
 import { qwenTokenPlanCnProvider } from "./qwen-token-plan-cn.ts";
 import { qwenTokenPlanIndividualProvider } from "./qwen-token-plan-individual.ts";
 import { qwenTokenPlanIndividualCnProvider } from "./qwen-token-plan-individual-cn.ts";
-import { radiusProvider } from "./radius.ts";
 import { togetherProvider } from "./together.ts";
 import { typesafeProvider } from "./typesafe.ts";
 import { vercelAIGatewayProvider } from "./vercel-ai-gateway.ts";
@@ -46,11 +45,11 @@ import { xiaomiTokenPlanSgpProvider } from "./xiaomi-token-plan-sgp.ts";
 import { zaiProvider } from "./zai.ts";
 import { zaiCodingCnProvider } from "./zai-coding-cn.ts";
 
-export { googleAiUltraProvider, radiusProvider };
+export { googleAiUltraProvider };
 export { getBuiltinModelDataGeneratedAt } from "./model-data-generated-at.ts";
 
 /** Providers present in the generated catalog. `KnownProvider` additionally
- * includes purely dynamic providers (e.g. "radius") that have no static
+ * includes purely dynamic providers that have no static
  * catalog entry. */
 export type BuiltinProvider = keyof typeof MODELS;
 
@@ -166,7 +165,6 @@ export function builtinProviders(): Provider[] {
 		qwenTokenPlanCnProvider(),
 		qwenTokenPlanIndividualProvider(),
 		qwenTokenPlanIndividualCnProvider(),
-		radiusProvider(),
 		togetherProvider(),
 		typesafeProvider(),
 		vercelAIGatewayProvider(),

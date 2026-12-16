@@ -260,7 +260,7 @@ export const ModelProviderV2 = evolveInterface(
 
 /**
  * When a model provider's models were last refreshed from their live catalog: `none` (its models have no live catalog
- * here now: nothing to refresh; it may change, as Radius's models' while the Pi has no usable sign-in), `never` (they
+ * here now: nothing to refresh; it may change), `never` (they
  * have one, never refreshed yet), or `refreshed` at `at` (the last time the catalog's source answered).
  */
 export const ModelsRefreshedAt = union([
@@ -404,8 +404,8 @@ export function builtInKindOf(providerType: string): (typeof BUILT_IN_MODEL_PROV
 
 /**
  * One model provider's models as a picker lists them: the model provider (its thing's id), its name as people know it
- * there (`name`: the thing's, "Personal Radius", else its provider's when the thing has none; what tells two logins
- * of one provider apart), its pi-ai provider's name (`providerName`: "Radius") and its account's models.
+ * there (`name`: the thing's, "Personal OpenRouter", else its provider's when the thing has none; what tells two logins
+ * of one provider apart), its pi-ai provider's name (`providerName`: "OpenRouter") and its account's models.
  */
 export const ProviderRows = obj({ provider: ProviderId, name: str(), providerName: str(), models: arr(ModelInfo) });
 

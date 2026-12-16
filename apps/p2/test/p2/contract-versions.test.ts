@@ -350,36 +350,22 @@ describe("older contract versions against the current server (fake provider)", (
 		v4.release();
 	});
 
-	it("binds Envs v4: Radius machines left out, its saves taken", async () => {
+	it("binds Envs v4: its saves and deletes taken; a Radius machine refused", async () => {
 		const current = await holdWith(owner, Envs, {});
 		await current.save({ name: "v4-host", config: { type: "ssh", host: "v4.example" } }, BACKGROUND_CONTEXT);
-		await current.save(
-			{ name: "v4-hand", config: { type: "radius", server: "0b9a3c1e-5f2d-4e8a-9c7b-1d2e3f4a5b6c" } },
-			BACKGROUND_CONTEXT,
+		await assert.rejects(
+			current.save(
+				{ name: "v4-hand", config: { type: "radius", server: "0b9a3c1e-5f2d-4e8a-9c7b-1d2e3f4a5b6c" } },
+				BACKGROUND_CONTEXT,
+			),
+			/not supported/,
 		);
 		const ref = await boundWith(owner, EnvsV4, {});
-		const rows = await until(ref.envs, (list) => list.some((row) => row.name === "v4-host"));
-		assert.equal(
-			rows.some((row) => row.name === "v4-hand"),
-			false,
-		);
-		assert.equal(
-			(await ref.list(BACKGROUND_CONTEXT)).some((row) => row.name === "v4-hand"),
-			false,
-		);
-		// It cannot see the Radius machine, so it may not replace or delete it.
-		await assert.rejects(
-			ref.save({ name: "v4-hand", config: { type: "ssh", host: "over.example" } }, BACKGROUND_CONTEXT),
-			/"v4-hand" is a Radius machine/,
-		);
-		await assert.rejects(ref.delete({ name: "v4-hand" }, BACKGROUND_CONTEXT), /"v4-hand" is a Radius machine/);
-		assert.equal(
-			(await current.list(BACKGROUND_CONTEXT)).find((row) => row.name === "v4-hand")?.config.type,
-			"radius",
-		);
+		await until(ref.envs, (list) => list.some((row) => row.name === "v4-host"));
 		await ref.save({ name: "v4-other", config: { type: "ssh", host: "other.example" } }, BACKGROUND_CONTEXT);
 		await until(ref.envs, (list) => list.some((row) => row.name === "v4-other"));
-		for (const name of ["v4-other", "v4-hand", "v4-host"]) await current.delete({ name }, BACKGROUND_CONTEXT);
+		await ref.delete({ name: "v4-other" }, BACKGROUND_CONTEXT);
+		await current.delete({ name: "v4-host" }, BACKGROUND_CONTEXT);
 		ref.release();
 		current.release();
 	});

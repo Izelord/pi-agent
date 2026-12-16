@@ -150,7 +150,7 @@ describe("ModelProviderModels' rows", () => {
 		s = await providersServer([], [{ name: "pi.test-model-provider", facet: fauxServer }]);
 		await s.host.root(async (ctx) => {
 			const things = await ctx.get(Things, {});
-			// Made by a plugin under a key (as Radius's models are): made again, it has the same id.
+			// Made by a plugin under a key: made again, it has the same id.
 			const make = () =>
 				makeThing(
 					things,

@@ -14,7 +14,7 @@
 // A request's auth refreshes the credential under its row's lease (`stored-credential.ts`), one request at a time per
 // model provider.
 //
-// A login's own model catalog (OpenRouter's per key, a Radius login's from its gateway: `account-catalog.ts`) is a row of
+// A login's own model catalog (OpenRouter's per key: `account-catalog.ts`) is a row of
 // its own table (`AccountCatalogs`), never read with the login's row: a request's auth reads the login's row, and a
 // catalog can be hundreds of models. It records the secret it was fetched with (`token`) and is saved only while the
 // login's row still selects that secret (`saveCatalog`); it counts only while it still does, so whatever selects a new

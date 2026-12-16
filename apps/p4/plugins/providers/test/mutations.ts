@@ -34,13 +34,6 @@ const MUTATIONS: readonly Mutation[] = [
 		tests: [`${P}/test/account-catalog.test.ts`],
 	},
 	{
-		rule: "a Radius login's catalog of another gateway is not shown",
-		file: `${P}/account-catalog.ts`,
-		find: "return catalog.source === source ? catalog : null;",
-		replace: "return catalog;",
-		tests: [`${P}/test/account-catalog.test.ts`],
-	},
-	{
 		rule: "OpenRouter's own catalog is fetched again when its pi.dev catalog is another",
 		file: `${P}/account-catalog.ts`,
 		find: 'if (this.#source.kind === "openrouter" && catalog.catalogAt !== state.catalogAt) return 0;',
@@ -50,8 +43,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a list of another secret is not shown",
 		file: `${P}/model-provider-account.ts`,
-		find: "return saved === undefined || saved.token !== login[0]?.token ? null : shownCatalog(saved.catalog, source);",
-		replace: "return saved === undefined ? null : shownCatalog(saved.catalog, source);",
+		find: "return saved === undefined || saved.token !== login[0]?.token ? null : saved.catalog;",
+		replace: "return saved === undefined ? null : saved.catalog;",
 		tests: [`${P}/test/account-catalog.test.ts`],
 	},
 	{

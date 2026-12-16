@@ -162,7 +162,7 @@ describe("post-login model discovery", () => {
 			maybeWarnAboutAnthropicSubscriptionAuth: vi.fn(),
 			ui: { requestRender: vi.fn() },
 		};
-		await complete.call(context, "radius", "Radius", "oauth", unknownModel);
+		await complete.call(context, "openai", "OpenAI", "oauth", unknownModel);
 		expect(context.showStatus).toHaveBeenCalledWith(expect.stringContaining("Credentials saved"));
 		expect(context.showError).not.toHaveBeenCalled();
 		expect(setModel).not.toHaveBeenCalled();
@@ -172,24 +172,28 @@ describe("post-login model discovery", () => {
 			setModel,
 			currentModel,
 			async discover(ids: string[]) {
-				availableModels.mockReturnValue(ids.map((id) => ({ ...model, provider: "radius", id })));
+				availableModels.mockReturnValue(ids.map((id) => ({ ...model, provider: "openai", id })));
 				finishRefresh();
 				await vi.advanceTimersByTimeAsync(0);
 			},
 		};
 	}
 
-	it.each([
-		{ models: ["fast", "deepseek-v4.1-flash"], selected: "deepseek-v4.1-flash" },
-		{ models: ["fast", "powerful"], selected: "fast" },
-	])("selects $selected from the refreshed catalog $models", async ({ models, selected }) => {
-		expect(defaultModelPerProvider.radius).toBe("deepseek-v4.1-flash");
+	it("selects the provider's default model from the refreshed catalog", async () => {
+		const selected = defaultModelPerProvider.openai!;
 		const login = await startLogin();
-		await login.discover(models);
-		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "radius", id: selected }), {
+		await login.discover(["fast", selected]);
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "openai", id: selected }), {
 			persist: true,
 		});
 		expect(login.showError).not.toHaveBeenCalled();
+	});
+
+	it("reports a missing default model after refresh", async () => {
+		const login = await startLogin();
+		await login.discover(["fast", "powerful"]);
+		expect(login.setModel).not.toHaveBeenCalled();
+		expect(login.showError).toHaveBeenCalledWith(expect.stringContaining("is not available"));
 	});
 
 	it("reports an empty catalog only after refresh", async () => {

@@ -295,7 +295,7 @@ describe("the sites, pinned to pi-ai's source", () => {
 		assert.deepEqual(unpinned(SOURCES), []);
 	});
 
-	it("fail when a text changes inside its literal (Astra: Anthropic's question extended, Radius's colon)", () => {
+	it("fail when a text changes inside its literal (Anthropic's question extended, the callback server's words)", () => {
 		const changed = new Map(SOURCES);
 		const edit = (file: string, from: string, to: string) => {
 			const source = changed.get(file)!;
@@ -307,11 +307,10 @@ describe("the sites, pinned to pi-ai's source", () => {
 			'message: "Select Anthropic login method:"',
 			'message: "Select Anthropic login method: choose one"',
 		);
-		// biome-ignore lint/suspicious/noTemplateCurlyInString: pi-ai's source, quoted.
-		edit("auth/oauth/radius.ts", "`Sign in to ${options.name}:`", "`Sign in to ${options.name}?`");
+		edit("auth/oauth/callback-server.ts", '"Missing authorization code"', '"Missing an authorization code"');
 		assert.deepEqual(unpinned(changed), [
 			"auth/oauth/anthropic.ts: Select Anthropic login method:",
-			"auth/oauth/radius.ts: Sign in to Radius:",
+			"auth/oauth/callback-server.ts: Missing authorization code",
 		]);
 	});
 
@@ -394,9 +393,9 @@ type Thrown =
 	| { readonly kind: "dynamic"; readonly made: string };
 
 /**
- * Every failure `source` makes, at every syntax that makes one: an `Error`'s text, a Radius response error's words, a
- * device poll's `failed` message, a poller's `…_MESSAGE` constant, and a `throw` of anything but a new `Error` or a
- * Radius response error (each one literal, or the expression as written, whitespace folded).
+ * Every failure `source` makes, at every syntax that makes one: an `Error`'s text, an OAuth response error's words, a
+ * device poll's `failed` message, a poller's `…_MESSAGE` constant, and a `throw` of anything but a new `Error` or an
+ * OAuth response error (each one literal, or the expression as written, whitespace folded).
  */
 function thrown(source: string): Thrown[] {
 	const found: Thrown[] = [];

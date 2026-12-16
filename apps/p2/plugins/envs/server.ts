@@ -59,9 +59,6 @@ const Restarts = defineDocument("p2.env-restarts", {
 	initial: () => ({ revisions: null, pending: {} }),
 });
 
-/** How often the server lists the owner's machines at Radius. */
-const MACHINE_LISTING_MS = 5 * 60_000;
-
 /** The latest test of each environment, with the revision of the configuration it tested. */
 const Tests = defineDocument("p2.env-tests", {
 	schema: obj({ tests: record(obj({ revision: str(), test: EnvTestSchema })) }),
@@ -140,18 +137,6 @@ export default defineFacet((host) => {
 				return manager.value;
 			},
 		});
-		// The owner's machines at Radius: listed now and every few minutes, so one enrolled elsewhere (or removed there)
-		// shows as an environment without anyone opening the Envs sheet.
-		self.open(
-			async () => {
-				const list = () => void manager.value.refreshMachines();
-				list();
-				const timer = setInterval(list, MACHINE_LISTING_MS);
-				timer.unref();
-				return timer;
-			},
-			(timer) => clearInterval(timer),
-		);
 		// envs.json as the store last read it validly, and why the last read failed: `reload` resolves after the store
 		// told this source.
 		const snapshot = followNative(
@@ -229,8 +214,8 @@ export default defineFacet((host) => {
 					await service.reload(ctx);
 					return null;
 				},
-				delete: async ({ name, force, withoutRadius }, ctx) => {
-					await manager().manager.delete(name, force === true, withoutRadius === true);
+				delete: async ({ name, force }, ctx) => {
+					await manager().manager.delete(name, force === true);
 					await service.reload(ctx);
 					return null;
 				},

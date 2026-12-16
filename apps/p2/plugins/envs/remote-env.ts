@@ -11,7 +11,6 @@ import {
 	sshConnection,
 } from "@earendil-works/pi-env";
 import { type EnvConfig, envId, hostKeyAlias, knownHostsPath, loadEnvs, type SshEnvConfig } from "./config.ts";
-import { radiusEnvConnection } from "./radius-env.ts";
 import { deployedCommand, deployLauncher, runLauncher, sandboxArgument, sandboxKey } from "./sandbox-host.ts";
 import { sandboxSecrets } from "./secrets.ts";
 
@@ -41,15 +40,15 @@ export type EnvConnectOptions = {
 
 /**
  * A connection and, once it started, the system it runs on as SSH detected it (a sandbox's: Linux on its host's
- * architecture); a machine reached through Radius reports its system in `hello` only.
+ * architecture).
  */
 export type EnvConnection = { connection: Connection; remote(): RemotePlatform | undefined };
 
 /**
  * A pi-env connection to env `name` that starts at its first request: over SSH for an SSH env; for a sandbox, over SSH
- * to its host, where p2's launcher starts the sandbox's VM if needed and runs the daemon in it; for a machine running
- * `pi-env agent`, through Radius (`binary` does not apply: the agent is the daemon). A sandbox's host configuration is
- * read from `directory`'s envs.json at each start.
+ * to its host, where p2's launcher starts the sandbox's VM if needed and runs the daemon in it; an entry of a machine
+ * reached through Radius (left by an older p2) is refused. A sandbox's host configuration is read from `directory`'s
+ * envs.json at each start.
  */
 export function envConnection(
 	directory: string,
@@ -63,8 +62,7 @@ export function envConnection(
 			...(options.binary === undefined ? {} : { binary: options.binary }),
 			...(options.onLog === undefined ? {} : { onLog: options.onLog }),
 		});
-	if (config.type === "radius")
-		return { connection: radiusEnvConnection(directory, name, config, options.onLog), remote: () => undefined };
+	if (config.type === "radius") throw new Error("Machines reached through Radius are not supported");
 	let remote: RemotePlatform | undefined;
 	const { launcher } = options;
 	const connection = new Connection({

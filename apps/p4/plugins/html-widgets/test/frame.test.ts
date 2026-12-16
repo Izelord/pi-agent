@@ -261,7 +261,7 @@ describe("pi.state in the bridge", () => {
 	});
 });
 
-/** A test relay framed by a shell, as the Radius plugin's relay is (`test/plugins/relay-probe`). */
+/** A test relay framed by a shell, as a hosting relay is (`test/plugins/relay-probe`). */
 const RELAY_PROBE = fileURLToPath(new URL("../../../test/plugins/relay-probe/", import.meta.url));
 
 let server: TestServer;

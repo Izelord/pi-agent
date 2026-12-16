@@ -14,7 +14,7 @@ import { bundleWorkerBase, workerBaseOf } from "../../../../packages/chord/src/n
 
 const execFileAsync = promisify(execFile);
 
-test("the bundled p2 worker resolves stored Radius OAuth credentials and loads Bedrock from its own chunks", async () => {
+test("the bundled p2 worker resolves stored Anthropic OAuth credentials and loads Bedrock from its own chunks", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "p2-worker-oauth-"));
 	try {
 		const worker = fileURLToPath(new URL("../../src/hosts/worker.ts", import.meta.url));
@@ -27,15 +27,15 @@ import ${JSON.stringify(worker)};
 import { bedrockConverseStreamApi } from ${JSON.stringify(join(ai, "api/bedrock-converse-stream.lazy.ts"))};
 import { InMemoryCredentialStore } from ${JSON.stringify(join(ai, "auth/credential-store.ts"))};
 import { createModels } from ${JSON.stringify(join(ai, "models.ts"))};
-import { radiusProvider } from ${JSON.stringify(join(ai, "providers/radius.ts"))};
+import { anthropicProvider } from ${JSON.stringify(join(ai, "providers/anthropic.ts"))};
 globalThis.fetch = async () => { throw new Error("Unexpected network request"); };
 const credentials = new InMemoryCredentialStore();
-await credentials.modify("radius", async () => ({
+await credentials.modify("anthropic", async () => ({
     type: "oauth", access: "fixture-token", refresh: "unused", expires: Date.now() + 3600000,
 }));
 const models = createModels({ credentials });
-models.setProvider(radiusProvider({ gateway: "https://radius.example" }));
-const auth = await models.getAuth("radius");
+models.setProvider(anthropicProvider());
+const auth = await models.getAuth("anthropic");
 // An aborted request: Bedrock's implementation and the AWS SDK load, nothing is sent.
 const model = { id: "fixture", name: "fixture", api: "bedrock-converse-stream", provider: "amazon-bedrock",
     baseUrl: "https://bedrock.example", reasoning: false, input: ["text"], contextWindow: 1000, maxTokens: 100,

@@ -72,10 +72,7 @@ async function setup(
 		});
 	}
 	fake = await oauthMcp(provider);
-	pi = await testServer(
-		{ plugins: [hosts], leaveOut: ["radius"], ...(builtIn === undefined ? {} : { builtIn }) },
-		context,
-	);
+	pi = await testServer({ plugins: [hosts], ...(builtIn === undefined ? {} : { builtIn }) }, context);
 	const machineOwner = await owner(pi, context);
 	const params = await pi.host.root(async (ctx) => {
 		const vault = await ctx.get(OneThing, { kind: FileVaultKind.name });

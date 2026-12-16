@@ -1,8 +1,7 @@
 // The home app (target §21, "Home"): a global app, the install's default, drawing home as a launcher. At the top, the
 // reader welcomed by their initial and name. Then "Set up this Pi", the owner's setup cards while they apply, each in a
-// box: Models (`FirstLogin` with the login import's button), Radius (`RadiusSetup`; without the Radius plugin, the
-// About Radius card at the end instead), restoring a new Pi from a backup (`RestoreBackup`) and a new Pi's machines
-// (`MachinesCard`). A box whose card draws nothing hides, the group once none draws. And "Apps": the chrome's
+// box: Models (`FirstLogin` with the login import's button), restoring a new Pi from a backup (`RestoreBackup`) and a
+// new Pi's machines (`MachinesCard`). A box whose card draws nothing hides, the group once none draws. And "Apps": the chrome's
 // `AppTiles`, every listed app as a list, so new apps show up by themselves; for an owner below the setup
 // while no model works in Pi (nothing in them would answer), above it otherwise. It reads no path or focus: at home
 // both are empty, and named on a workspace it draws the same launcher.
@@ -22,10 +21,8 @@ import {
 import { RestoreBackup } from "@earendil-works/p4/v1/web/backup";
 import { AppTiles, PersonInitial } from "@earendil-works/p4/v1/web/chrome";
 import { ImportLogins } from "@earendil-works/p4/v1/web/login-import";
-import { RadiusSetup } from "@earendil-works/p4/v1/web/radius";
 import { FirstLogin } from "@earendil-works/p4/v1/web/sessions";
 import { useState } from "react";
-import { AboutRadius } from "./about-radius.tsx";
 import styles from "./home.module.css";
 import { RoamIntro } from "./intro.tsx";
 import { MachinesCard } from "./machines-card.tsx";
@@ -51,7 +48,6 @@ function Launcher({ entering }: { readonly entering: boolean }) {
 	const Tiles = useComponent(AppTiles);
 	const Import = useComponent(ImportLogins);
 	const Restore = useComponent(RestoreBackup);
-	const Radius = useComponent(RadiusSetup);
 	const held = useWorkspace(PI_WORKSPACE, INFO);
 	const info = held.kind === "ready" ? held.held.data.info : undefined;
 	// Setup first only while no model works for an owner (no one else has setup to do). For an owner the apps wait until
@@ -100,14 +96,12 @@ function Launcher({ entering }: { readonly entering: boolean }) {
 							/>
 						) : null}
 					</div>
-					<div className={styles.box}>{Radius === undefined ? null : <Radius />}</div>
 					<div className={styles.box}>{Restore === undefined ? null : <Restore />}</div>
 					<div className={styles.box}>
 						<MachinesCard />
 					</div>
 				</section>
 				{owner && firstUse === true ? apps : null}
-				{Radius === undefined ? <AboutRadius /> : null}
 			</Stack>
 		</Container>
 	);

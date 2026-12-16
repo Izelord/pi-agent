@@ -258,7 +258,7 @@ const MUTATIONS: readonly Mutation[] = [
 		file: `${B}/store.ts`,
 		find: "const wrong = checkValue(types.get(choice.type)!.value.settings, opened.settings);",
 		replace: "const wrong = undefined;",
-		tests: [`${B}/test/radius.test.ts`],
+		tests: [`${B}/test/placed-settings.test.ts`],
 		fails: "settings it can't reopen with refused",
 	},
 ];

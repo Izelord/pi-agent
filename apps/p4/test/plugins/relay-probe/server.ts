@@ -1,4 +1,4 @@
-// A test relay (as the Radius plugin's): a forwarded request carrying `x-relay-probe: <SECRET>` is admitted as relayed
+// A test relay: a forwarded request carrying `x-relay-probe: <SECRET>` is admitted as relayed
 // from `ORIGIN`, framed by `SHELL`, so a case sees what a route answers inside a shell's frame.
 
 import { contribute, defineFacet } from "@earendil-works/p4/v1";

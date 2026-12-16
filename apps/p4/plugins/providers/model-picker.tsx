@@ -1,6 +1,6 @@
 // The model picker (target §18; its token `ModelPicker` in `/v1/web/providers`), the one wherever a model is chosen.
 // Built on Elanor's `SearchableDropdown` and `Dropdown` as they are. A provider is named by its own name (its row's
-// `name`: "Personal Radius" and "Radius" apart, though both are Radius). The search takes the focus as the model's list
+// `name`: "Personal OpenRouter" and "OpenRouter" apart, though both are OpenRouter). The search takes the focus as the model's list
 // opens, except on a touch screen, where it would raise the keyboard (opened by a tap or from code alike). A ghost
 // trigger has no ▾ (Max's Composer spec, its footer's pickers): its fill under the pointer says it is a control.
 

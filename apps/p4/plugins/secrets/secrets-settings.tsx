@@ -120,7 +120,6 @@ function SecretInventory({ held }: { readonly held: SettingsHold }) {
 	const titles = new Map([
 		["pi.providers", t("modelProviders")],
 		["pi.mcp", t("mcpServers")],
-		["pi.radius", t("radius")],
 	]);
 	const label = (plugin: string) => titles.get(plugin) ?? plugin;
 	return (

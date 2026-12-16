@@ -18,14 +18,14 @@ const pi = ids.workspace("pi");
 const MODELS: StandIn = {
 	serve: (host) => {
 		const listed = standInRows("listed", ordered(ListedProvider, { key: ["provider"], order: ["at"] }), [
-			{ provider: ids.thing("radius", ModelProviderV2), name: "Radius", at: 0 },
+			{ provider: ids.thing("openrouter", ModelProviderV2), name: "OpenRouter", at: 0 },
 		]);
 		listed.serve(host);
 		host.serve(
 			SessionModels,
 			(_params, _principal, _admitted, self) => ({
 				complete: constant(true),
-				providers: constant([ids.thing("radius", ModelProviderV2)]),
+				providers: constant([ids.thing("openrouter", ModelProviderV2)]),
 				listed: listed.list(self, "listed").value,
 				definition: async () => null,
 				list: async () => [],

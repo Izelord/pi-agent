@@ -213,7 +213,6 @@ test(
 				...process.env,
 				PORT: "0",
 				P2_FAKE: "1",
-				P2_RADIUS: "0",
 				P2_DATA_DIR: join(directory, "data"),
 				P2_DEV_RESUME: "[]",
 				P2_ALLOWED_HOSTS: "dev.p2.test",
@@ -695,7 +694,6 @@ test("forced restarts reap locked workers before resuming their stores and end a
 		...process.env,
 		PORT: "0",
 		P2_FAKE: "1",
-		P2_RADIUS: "0",
 		P2_DATA_DIR: dataDir,
 		P2_DEV_RESUME: "[]",
 	};

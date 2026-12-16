@@ -1,6 +1,5 @@
 // A login's own model catalog (`OwnCatalog`, on its account: `model-provider-account.ts`): OpenRouter's per key (its
-// key's list, `/models/user`, over the provider's live catalog: pi-ai's `personalizeOpenRouterCatalog`), a person's own
-// Radius login's from its gateway (`/v1/config`, through pi-ai's Radius `refreshModels` in a private `Models`). It is
+// key's list, `/models/user`, over the provider's live catalog: pi-ai's `personalizeOpenRouterCatalog`). It is
 // saved in a table of its own with the secret it was fetched with, only while the login still selects that secret, and
 // shown only while it does (`model-provider-store.ts`), so after a sign-in again or a followed variable's new key the
 // login has none and fetches at once; until it has one, the login shows its provider's catalog as before.
@@ -18,34 +17,24 @@
 
 import {
 	type Api,
-	type AuthContext,
 	BACKGROUND_CONTEXT,
 	type Context,
-	type CredentialStore,
 	type Model,
 	reportError,
 	withAbortSignal,
 } from "@earendil-works/p4/v1";
-import {
-	type AnyModel,
-	createModels,
-	loadProvider,
-	type ModelsStoreEntry,
-	personalizeOpenRouterCatalog,
-	radiusGateway,
-} from "@earendil-works/p4/v1/server";
+import { type AnyModel, personalizeOpenRouterCatalog } from "@earendil-works/p4/v1/server";
 import { type AccountCatalog, usableModels } from "./catalog-models.ts";
 import { CheckSchedule } from "./check-schedule.ts";
 import type { ProviderId, ProviderTypeId, RequestAuth } from "./contract.ts";
 import { redactedAnswer } from "./stored-credential.ts";
 
-/** Which own catalog a provider's logins have: OpenRouter's per key, Radius's from its gateway; none for the others. */
-export type OwnCatalogKind = "openrouter" | "radius";
+/** Which own catalog a provider's logins have: OpenRouter's per key; none for the others. */
+export type OwnCatalogKind = "openrouter";
 
 /** The own catalog kind of pi-ai's provider `providerType` (`undefined`: its logins show its provider's catalog). */
 export function ownCatalogKindOf(providerType: ProviderTypeId): OwnCatalogKind | undefined {
-	if (providerType === "openrouter") return "openrouter";
-	return providerType === "radius" ? "radius" : undefined;
+	return providerType === "openrouter" ? "openrouter" : undefined;
 }
 
 /**
@@ -222,19 +211,11 @@ export class OwnCatalog {
 
 	/** The login's catalog as fetched with `auth` within `signal`, its unusable models left out. */
 	async #fetched(auth: RequestAuth["auth"], signal: AbortSignal): Promise<AccountCatalog> {
-		const { provider, kind } = this.#source;
-		if (kind === "openrouter") {
-			const { models, catalogAt } = this.#source.providerModels();
-			const credential = auth.apiKey === undefined ? undefined : ({ type: "api_key", key: auth.apiKey } as const);
-			const personal = await personalizeOpenRouterCatalog(models, { credential, baseUrl: auth.baseUrl, signal });
-			return { models: usable(personal, `OpenRouter's list of ${provider}`), checkedAt: Date.now(), catalogAt };
-		}
-		const entry = await gatewayEntry(auth, signal);
-		return {
-			models: usable(entry.models, `the gateway's list of ${provider}`),
-			checkedAt: Date.now(),
-			source: entry.source,
-		};
+		const { provider } = this.#source;
+		const { models, catalogAt } = this.#source.providerModels();
+		const credential = auth.apiKey === undefined ? undefined : ({ type: "api_key", key: auth.apiKey } as const);
+		const personal = await personalizeOpenRouterCatalog(models, { credential, baseUrl: auth.baseUrl, signal });
+		return { models: usable(personal, `OpenRouter's list of ${provider}`), checkedAt: Date.now(), catalogAt };
 	}
 
 	/** When the next fetch of `state` is due (see the file's head). */
@@ -247,80 +228,11 @@ export class OwnCatalog {
 	}
 }
 
-/**
- * Where a catalog of `kind` that a login shows must come from (`undefined`: anywhere): a Radius catalog from the
- * gateway this Pi uses (its origin, as pi-ai's Radius provider names a catalog's source). Read once per account: the
- * server's gateway doesn't change while it runs.
- */
-export function catalogSourceOf(kind: OwnCatalogKind): string | undefined {
-	return kind === "radius" ? new URL(radiusGateway()).origin : undefined;
-}
-
-/**
- * A login's saved `catalog` as its account shows it: when it came from `source` (`catalogSourceOf`; another gateway's
- * models never get this login's bearer), else `null`.
- */
-export function shownCatalog(catalog: AccountCatalog | null, source: string | undefined): AccountCatalog | null {
-	if (catalog === null || source === undefined) return catalog;
-	return catalog.source === source ? catalog : null;
-}
-
 /** `models`' usable ones (`usableModels`, `source` naming them in the log); refuses a list with models but none usable. */
 function usable(models: readonly unknown[], source: string): AnyModel[] {
 	const kept = usableModels(models, source);
 	if (models.length > 0 && kept.length === 0) throw new Error(`${source} holds no usable model`);
 	return kept;
-}
-
-/** No ambient credentials: the login's own only, never the server's environment variables or files. */
-const NO_AMBIENT: AuthContext = { env: async () => undefined, fileExists: async () => false };
-
-/**
- * The gateway's catalog for `auth`'s bearer, as a fresh pi-ai Radius provider persists it (its `refreshModels` in a
- * private `Models` whose store keeps what it writes): a provider shared across logins would show one's list to another.
- */
-async function gatewayEntry(auth: RequestAuth["auth"], signal: AbortSignal): Promise<ModelsStoreEntry> {
-	const provider = await loadProvider("radius");
-	if (provider === undefined) throw new Error("pi-ai has no Radius provider");
-	let written: ModelsStoreEntry | undefined;
-	const models = createModels({
-		credentials: bearerOnly(provider.id, auth.apiKey),
-		modelsStore: {
-			read: async () => undefined,
-			write: async (_providerId, entry) => {
-				written = entry;
-			},
-			delete: async () => {},
-		},
-		authContext: NO_AMBIENT,
-	});
-	models.setProvider(provider);
-	const { aborted, errors } = await models.refresh({
-		providers: [provider.id],
-		allowNetwork: true,
-		force: true,
-		signal,
-	});
-	if (aborted) throw new Error(`the gateway didn't answer within ${OWN_FETCH_MS / 1000} s`);
-	const error = errors.get(provider.id);
-	if (error !== undefined) throw error;
-	if (written === undefined) throw new Error("the gateway gave no list");
-	return written;
-}
-
-/** pi-ai's credentials of one refresh: the login's bearer as an API key, read only. */
-function bearerOnly(providerId: string, key: string | undefined): CredentialStore {
-	const credential = key === undefined ? undefined : ({ type: "api_key", key } as const);
-	return {
-		read: async () => credential,
-		list: async () => (credential === undefined ? [] : [{ providerId, type: credential.type }]),
-		modify: async () => {
-			throw new Error("providers: a login's credential is refreshed by its store");
-		},
-		delete: async () => {
-			throw new Error("providers: a login's credential is removed by its store");
-		},
-	};
 }
 
 /**

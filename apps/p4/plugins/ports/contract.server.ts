@@ -43,8 +43,7 @@ export type ForwardCarrier = {
 
 /**
  * The forward carriers, by machine kind: each contribution a list of carriers (one per kind it carries); a kind
- * contributed twice is reported, the first in plugin order kept. Contributor: the Radius plugin (This device and the
- * Radius machine). Consumer: the ports plugin.
+ * contributed twice is reported, the first in plugin order kept. Consumer: the ports plugin.
  */
 export const ForwardCarriers = portsPlugin.registry<
 	readonly ForwardCarrier[],

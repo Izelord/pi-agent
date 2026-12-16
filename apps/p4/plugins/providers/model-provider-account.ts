@@ -1,7 +1,7 @@
 // One model provider's account on the server (`ModelProviderAccount`): its models, when they were last refreshed, and
 // a Refresh. Most logins show their provider's live catalog (`ProviderCatalog`) cut to their account's ids; the cut is
-// made from the live catalog when a credential is written, and applies to the catalog as it is now. An OpenRouter or
-// Radius login shows its own catalog once it has one (`account-catalog.ts`, fetched and refreshed while the account is
+// made from the live catalog when a credential is written, and applies to the catalog as it is now. An OpenRouter
+// login shows its own catalog once it has one (`account-catalog.ts`, fetched and refreshed while the account is
 // held), its provider's catalog until then. The object goes live with its catalog (no holder reads an account before it
 // knows its models); a provider whose module won't load is told as data, so a session's list never waits for it. A
 // catalog's models are shared by every account of its provider, each one's summary made once by the catalog and its
@@ -21,14 +21,7 @@ import {
 	type Watchable,
 } from "@earendil-works/p4/v1";
 import { isModelType } from "@earendil-works/p4/v1/server";
-import {
-	catalogSourceOf,
-	OwnCatalog,
-	type OwnCatalogKind,
-	type OwnState,
-	ownCatalogKindOf,
-	shownCatalog,
-} from "./account-catalog.ts";
+import { OwnCatalog, type OwnCatalogKind, type OwnState, ownCatalogKindOf } from "./account-catalog.ts";
 import type { AccountCatalog } from "./catalog-models.ts";
 import type { ModelCatalog, ModelId, ModelInfo, ModelsRefreshedAt, ProviderId, ProviderTypeId } from "./contract.ts";
 import { modelDefinition, modelInfo } from "./model-definitions.ts";
@@ -121,11 +114,10 @@ export function serveModelProviderAccount(host: FacetHost<P4Principal>): void {
 		function ownCatalogOf(ownKind: OwnCatalogKind) {
 			const tokens = self.liveQuery(store.tokens.one, { provider }, { first: 1 });
 			const catalogs = self.liveQuery(store.catalogs.one, { provider }, { first: 1 });
-			const source = catalogSourceOf(ownKind);
 			/** The catalog shown, of the login's rows `login` and its saved catalog's `mine`: `null` unless of its secret. */
 			const shownOf = (login: readonly { token: string }[], mine: readonly SavedCatalog[]) => {
 				const saved = mine[0];
-				return saved === undefined || saved.token !== login[0]?.token ? null : shownCatalog(saved.catalog, source);
+				return saved === undefined || saved.token !== login[0]?.token ? null : saved.catalog;
 			};
 			const shown = () => shownOf(tokens.value.rows, catalogs.value.rows);
 			const fetching = fetchingOf(ownKind, tokens, catalogs, shown);

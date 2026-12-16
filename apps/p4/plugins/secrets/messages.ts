@@ -24,7 +24,6 @@ export const messages = secretsPlugin.messages({
 		provider: "Provider",
 		modelProviders: "Model providers",
 		mcpServers: "MCP servers",
-		radius: "Radius",
 		noSecrets: "No saved secrets yet",
 		noSecretsDetail: "Credentials appear here when a plugin saves them.",
 		inventoryLoading: "Loading saved secrets…",

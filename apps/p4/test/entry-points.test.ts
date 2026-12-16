@@ -406,7 +406,6 @@ describe("the entry points", () => {
 			"placedFolder",
 			"processLock",
 			"pullSession",
-			"radiusGateway",
 			"readPluginFile",
 			"readShippedDoc",
 			"runsAll",

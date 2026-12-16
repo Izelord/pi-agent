@@ -191,15 +191,6 @@ export const InstalledSchema = obj({
 export type Installed = Static<typeof InstalledSchema>;
 
 /**
- * Whether an installed agent can be used at once: it runs as a service that outlives the user's logout. Otherwise it
- * may not be running (the owner starts it by hand, as the notes say): use it once Radius lists it online.
- */
-export function installedReady(installed: Installed, machines: readonly RadiusMachine[] | undefined): boolean {
-	if (installed.service !== "none" && installed.linger !== false) return true;
-	return machines?.some((machine) => machine.server === installed.server && machine.status === "online") ?? false;
-}
-
-/**
  * The owner's environments and sandboxes. 2: `EnvSummary.users` (the sessions using an environment), and `delete`'s
  * `force`: refused while sessions use the env unless `force`; their history stays, and their tools refuse to run until
  * they move to another location (never on this device instead). 3: a sandbox's `diskGb`, and `sandboxResetDisk`: stops

@@ -1,8 +1,8 @@
 // A login's own model catalog (`account-catalog.ts`): an OpenRouter login shows its key's models (OpenRouter's
 // `/models/user` over its provider's catalog, with the key's prices) once fetched; a sign-in again fetches again with
-// the new key; a failed fetch keeps the last list, and a Refresh says why; a model it can't use is left out. A Radius
-// login shows its gateway's models. The stand-ins (OpenRouter's address, its requests sent there through a mocked
-// `fetch`; the Radius gateway, by `P4_RADIUS_GATEWAY`) are one loopback server: no case reaches the internet.
+// the new key; a failed fetch keeps the last list, and a Refresh says why; a model it can't use is left out. The stand-in
+// (OpenRouter's address, its requests sent there through a mocked `fetch`) is one loopback server: no case reaches the
+// internet.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock, type TestContext } from "node:test";
@@ -55,7 +55,6 @@ afterEach(async () => {
 	s = undefined;
 	mock.restoreAll();
 	await stand.close();
-	delete process.env.P4_RADIUS_GATEWAY;
 });
 
 /** Starts the server (`options`: its catalogs' origin), and answers the first three of OpenRouter's chat models' ids. */
@@ -241,23 +240,6 @@ describe("an OpenRouter login", () => {
 		await signIn(thing, "openrouter", "k");
 		const rows = await accountModelsOf(s!, thing, "openrouter", (rows) => rows.length < 3);
 		assert.deepEqual(idsOf(rows), [ids[1]]);
-	});
-});
-
-describe("a Radius login", () => {
-	it("shows its gateway's models", async () => {
-		process.env.P4_RADIUS_GATEWAY = stand.origin;
-		stand.answer = (request) =>
-			request.url.pathname === "/v1/config"
-				? { status: 200, body: { baseUrl: `${stand.origin}/v1`, models: [gatewayModel("org-chat")] } }
-				: { status: 404 };
-		s = await providersServer([], [accountModels]);
-		const thing = await s.thing();
-		await signIn(thing, "radius", "k");
-		const rows = await accountModelsOf(s, thing, "radius", (rows) => rows.length === 1);
-		assert.deepEqual(idsOf(rows), ["org-chat"]);
-		const config = stand.requests.find(({ url }) => url.pathname === "/v1/config");
-		assert.equal(config?.headers.authorization, "Bearer k");
 	});
 });
 
@@ -488,59 +470,6 @@ describe("a login that must sign in again", () => {
 	});
 });
 
-describe("a Radius login's failed fetch", () => {
-	it("says why with no part of its key, also when the gateway's answer echoed it cut off", async () => {
-		process.env.P4_RADIUS_GATEWAY = stand.origin;
-		// Long enough that pi-ai cuts the echoed body (512 characters) inside it.
-		const key = `radius-sentinel-${"x".repeat(600)}`;
-		stand.answer = (request) => ({
-			status: 500,
-			body: { error: "denied", request: { authorization: String(request.headers.authorization) } },
-		});
-		s = await providersServer([], [accountModels]);
-		const thing = await s.thing();
-		await signIn(thing, "radius", key);
-		await holdingAccount(thing, "radius", async (account, _store, ctx) => {
-			await assert.rejects(account.refresh({}, ctx), (error: Error) => {
-				assert.match(error.message, /500/, "says why");
-				assert.ok(!error.message.includes("radius-sentinel"), "no part of the key");
-				return true;
-			});
-		});
-	});
-});
-
-describe("a Radius login's list of another gateway", () => {
-	it("is not shown after the server moved to another gateway", async () => {
-		const gateway = (id: string) => (request: CatalogRequest) =>
-			request.url.pathname === "/v1/config"
-				? { status: 200, body: { baseUrl: `${stand.origin}/v1`, models: [gatewayModel(id)] } }
-				: { status: 404 };
-		process.env.P4_RADIUS_GATEWAY = stand.origin;
-		stand.answer = gateway("org-chat");
-		s = await providersServer([], [accountModels]);
-		const thing = await s.thing();
-		await signIn(thing, "radius", "k");
-		await accountModelsOf(s, thing, "radius", (rows) => rows.length === 1);
-		const other = await catalogStandIn();
-		try {
-			other.answer = () => ({ status: 503 });
-			process.env.P4_RADIUS_GATEWAY = other.origin;
-			s = await s.restart();
-			// Held while the other gateway is asked (and fails): its first list is still the one of the gateway before.
-			await holdingAccount(thing, "radius", async () => {
-				await eventually(() => other.requests.some(({ url }) => url.pathname === "/v1/config"), Boolean);
-				const rows = await accountModelsOf(s!, thing, "radius");
-				assert.deepEqual(idsOf(rows), [], "the other gateway's models never shown");
-			});
-		} finally {
-			await s.close();
-			s = undefined;
-			await other.close();
-		}
-	});
-});
-
 /** OpenRouter's shipped definition of model `id` (plain JSON), to make a pi.dev catalog's model of. */
 async function definitionOf(id: string): Promise<Record<string, unknown>> {
 	const catalog = await s!.host.get(ProviderCatalog, { providerType: own.providerType("openrouter") }, context);
@@ -548,17 +477,4 @@ async function definitionOf(id: string): Promise<Record<string, unknown>> {
 	assert.ok(now.kind === "listed");
 	// pi-ai's model, as `ProviderCatalog` lists it.
 	return { ...(now.models.find(({ info }) => info.model === id)!.model as Record<string, unknown>) };
-}
-
-/** A chat model as a Radius gateway's `/v1/config` lists it. */
-function gatewayModel(id: string) {
-	return {
-		id,
-		name: id,
-		reasoning: false,
-		input: ["text"],
-		cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 },
-		contextWindow: 100_000,
-		maxTokens: 8_000,
-	};
 }

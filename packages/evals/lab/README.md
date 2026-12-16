@@ -9,7 +9,7 @@ Not part of the evals package's Vitest suites (`evals/*.eval.ts`); `lab.ts eval`
 ```sh
 cd packages/evals/lab
 node lab.ts scenarios                                  # what there is
-node lab.ts run radius-members --reps 5 --parallel 5   # default model radius/deepseek-v4.1-flash, thinking high
+node lab.ts run radius-members --reps 5 --parallel 5   # default model openrouter/deepseek/deepseek-v4.1-flash, thinking high
 node lab.ts run invoices --model openai-codex/gpt-6.2-sol --reps 3
 node lab.ts run github-release --tag before -- --append-system-prompt "…"   # extra pi args after --
 node lab.ts run invoices-direct --presentation none --tag none   # Durable's presentation of directly offered tools
@@ -62,7 +62,6 @@ Use made-up data (an org, a repository) so the answer cannot come from the model
 | Scenario | |
 | --- | --- |
 | `radius-members` | the prompt DeepSeek and GLM stumbled on, against a fake Radius (133 tools) among 42 servers |
-| `radius-members-live` | the same against the real Radius MCP server and your account (read-only) |
 | `github-release` | one lookup in GitHub's 91 tools |
 | `invoices` | the evals package's paged-invoices task among 42 servers plus `billing` |
 | `invoices-direct` | four accounts' paged invoices, with the billing tool offered directly and from scripts |
