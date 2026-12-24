@@ -86,6 +86,31 @@ pub fn tmpdir() -> String {
     path
 }
 
+/// macOS's per-user temporary folder (`confstr(_CS_DARWIN_USER_TEMP_DIR)`), private to the user and short whatever
+/// `TMPDIR` says; `None` when the system can't say it.
+#[cfg(target_os = "macos")]
+pub fn user_temp() -> Option<String> {
+    let mut buffer = vec![0u8; libc::PATH_MAX as usize];
+    // SAFETY: `buffer` is writable for its length, which confstr gets; it writes at most that, NUL included.
+    let length = unsafe {
+        libc::confstr(
+            libc::_CS_DARWIN_USER_TEMP_DIR,
+            buffer.as_mut_ptr().cast(),
+            buffer.len(),
+        )
+    };
+    // 0: no value; more than the buffer: cut short (no such folder path fits PATH_MAX).
+    if length == 0 || length > buffer.len() {
+        return None;
+    }
+    buffer.truncate(length - 1);
+    let mut path = String::from_utf8(buffer).ok()?;
+    if path.len() > 1 && path.ends_with('/') {
+        path.pop();
+    }
+    path.starts_with('/').then_some(path)
+}
+
 pub fn home() -> String {
     std::env::var("HOME").unwrap_or_default()
 }
@@ -206,43 +231,54 @@ pub fn read_pipe(mut pipe: impl Pipe, stop: &AtomicBool, mut on_data: impl FnMut
     }
 }
 
-/// A pipe a writer thread can poll, so that it stops when the program settles.
-pub trait WritePipe: io::Write + std::os::fd::AsRawFd {}
-impl<T: io::Write + std::os::fd::AsRawFd> WritePipe for T {}
+/// The daemon's end of a pipe a writer thread writes, made nonblocking once, so a write can stop when the program
+/// settles.
+pub struct PipeWriter<P>(P);
 
-/// Write all of `bytes`, waiting while the program does not read; false once the pipe is closed or `stop` is set
-/// (looked at every 100 ms, also while the write waits).
-pub fn write_pipe(pipe: &mut impl WritePipe, mut bytes: &[u8], stop: &AtomicBool) -> bool {
-    let fd = pipe.as_raw_fd();
-    // SAFETY: fcntl on a descriptor this thread owns; only the daemon's end of the pipe becomes nonblocking.
-    unsafe {
-        let flags = libc::fcntl(fd, libc::F_GETFL);
-        libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK);
-    }
-    while !bytes.is_empty() {
-        if stop.load(Ordering::SeqCst) {
-            return false;
-        }
-        match pipe.write(bytes) {
-            Ok(0) => return false,
-            Ok(written) => bytes = &bytes[written..],
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                let mut poll = libc::pollfd {
-                    fd,
-                    events: libc::POLLOUT,
-                    revents: 0,
-                };
-                // SAFETY: one valid pollfd.
-                let ready = unsafe { libc::poll(&mut poll, 1, 100) };
-                if ready < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
-                    return false;
-                }
+impl<P: io::Write + std::os::fd::AsRawFd> PipeWriter<P> {
+    /// Make `pipe` nonblocking; only the daemon's end of it, not the program's.
+    pub fn new(pipe: P) -> io::Result<PipeWriter<P>> {
+        let fd = pipe.as_raw_fd();
+        // SAFETY: fcntl on a descriptor `pipe` owns.
+        unsafe {
+            let flags = libc::fcntl(fd, libc::F_GETFL);
+            if flags < 0 || libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) < 0 {
+                return Err(io::Error::last_os_error());
             }
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
-            Err(_) => return false,
         }
+        Ok(PipeWriter(pipe))
     }
-    true
+
+    /// Write all of `bytes`, waiting while the program does not read; false once the pipe is closed or `stop` is set
+    /// (looked at every 100 ms, also while the write waits).
+    pub fn write_all(&mut self, mut bytes: &[u8], stop: &AtomicBool) -> bool {
+        let fd = self.0.as_raw_fd();
+        while !bytes.is_empty() {
+            if stop.load(Ordering::SeqCst) {
+                return false;
+            }
+            match self.0.write(bytes) {
+                Ok(0) => return false,
+                Ok(written) => bytes = &bytes[written..],
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    let mut poll = libc::pollfd {
+                        fd,
+                        events: libc::POLLOUT,
+                        revents: 0,
+                    };
+                    // SAFETY: one valid pollfd.
+                    let ready = unsafe { libc::poll(&mut poll, 1, 100) };
+                    if ready < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted
+                    {
+                        return false;
+                    }
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(_) => return false,
+            }
+        }
+        true
+    }
 }
 
 /// The program an argv command runs; `Command` searches `PATH` like `execvp`, as libuv does.
@@ -349,6 +385,20 @@ pub fn spawn(
     let child = command.spawn()?;
     let group = group(&child);
     Ok((child, group))
+}
+
+/// Start `program` outside every group of the daemon's, for a process that outlives it (a kept terminal's holder): a
+/// session of its own (`configure`), so neither the daemon's exit nor its killing of what it started reaches it. Its
+/// stdin and stdout are pipes, its stderr the null device; it runs in `/`, which is never removed.
+pub fn spawn_detached(program: &str, args: &[String]) -> io::Result<Child> {
+    let mut command = Command::new(program);
+    command
+        .current_dir("/")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    configure(&mut command, args, &Map::new(), true);
+    command.spawn()
 }
 
 /// Run `on_signal` with the signal on its own thread when `SIGTERM`, `SIGINT` or `SIGHUP` arrives, instead of dying

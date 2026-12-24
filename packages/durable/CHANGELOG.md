@@ -2,21 +2,36 @@
 
 ## [Unreleased]
 
+### Added
+
+- `ExecutionError.exited` (`{ exitCode, afterMs }`): on a timeout, set when the command's own process had exited before the deadline, so the call was only waiting for output from processes it left running. `NodeExecutionEnv` sets it ([#11613](https://github.com/earendil-works/pi/issues/11613))
+
+### Fixed
+
+- Fixed the `bash` and `powershell` tools reporting only "Command timed out after N seconds" for a command whose shell had exited before the timeout, while a background process it started kept writing to its output: the message now adds the shell's exit code and run time, as the coding agent's `bash` tool does, so a command that finished and failed is not taken for a slow one ([#11613](https://github.com/earendil-works/pi/issues/11613))
+- Compaction summary requests set no `maxTokens`: they were capped at `0.8 * reserveTokens` (13,107 tokens by default), thinking included, so at `high` or `max` thinking the summary stopped at the limit, compaction failed with "Summarization hit the token limit; the summary is incomplete", and every later message of the conversation failed the same way. The provider now sizes the output from the model's limit and the request's context, as for a turn, and as the coding agent does since [#11036](https://github.com/earendil-works/pi/pull/11036); `reserveTokens` only decides when compaction starts. `SummaryRequest` has no `maxTokens` field ([#13546](https://github.com/earendil-works/pi/issues/13546))
+
+## [1.11.0] - 2026-12-21
+
 ### Breaking Changes
 
 - `Conversation.abort()` and `ConversationHandle.abort()` resolve with `ConversationAbortResult`, `{ withdrawn }` (they resolved with nothing): the queued inputs the abort withdrew (`WithdrawnInput`, each its `pi.inbox` item with its conversation), decided in the commit that marks the run, so a host hands them back to their senders without missing one that arrived while it prepared the abort (inputs kept with `onAbort: "keep"` are not among them). A type that declares a conversation's `abort` structurally as `Promise<void>` no longer matches. Only the abort copies the withdrawn items out of its commit; a failed run's withdrawal and an abort cascade copy nothing.
 
 ### Added
 
+- `ToolRegistration.subject(args, outcome?)`: for a nested call that completed without error, `subject()` also gets its `ToolOutcome` (`{ structuredOutput, details }`), so a call's subject can name what it made (a terminal it opened), which no argument names; any other ending gets none
 - `ToolRegistration.subject(args)`: a tool says what a call of it acts on, for a caller that lists its nested calls: a small object from the call's recorded final arguments, kept whole where the arguments are cut for display. A nested call that reached intent carries it as `NestedToolExecutionResult.subject`, whatever its ending; code mode keeps it in each row of `details.calls` (`CodemodeNestedCall.subject`). `write` and `edit` declare `{ path }`, so a script's writes keep their files after the run. `subject()` is pure and called once per settling attempt; only the committed result keeps a value. At most 1,024 characters of compact JSON: a longer subject, one that is not strict JSON, or a throw is dropped whole with a `subject_dropped` warning in the nested result and a report through `onReport`. Results stored before have none
 - Code mode parks while its script waits on nothing but parked nested calls (a call a gate holds for a person's answer, a call that sleeps on a signal; by the call's `pi.live` slot, `sleeping` or `waiting`): the VM stops, no outcome is written, and the call waits on those calls' tasks (policy `any`), so `wake()` is inactive and the process may exit. A wake replays the script from its journal and reattaches its calls by key; calls that ended while no VM ran are delivered first, in the order they ended (`endedAt`, then call ID). A script with `timeout_ms` parks beside a `pi.codemode.deadline` task, installed by `createCodemodeExtension()`, which ends it at its original deadline and is disarmed when the call decides its outcome; with only the code mode tool installed, a timed script does not park ([#12026](https://github.com/earendil-works/pi/issues/12026))
 - `recordUsage(tx, conversationId, bucket, key, usage)` is exported: a host adds spend that is no entry of its own (a prompt cache refresh) to a conversation's `pi.usage` as Durable records a response's
 - `onRunEnd(end, api, context)`, an observe-only generation hook: called once for every run's end, however it ended (`RunEnd`: `answered` with `answer` or `terminate`, and `cut` when the tasks it waited for after answering were stopped; or `unanswered` with `pi.live.runFailure`'s reason and detail), with the run's `first` and `last` entries and the generation that ended it. The process that published the ending commit calls it one microtask after that publication, before the commit's waits resolve and before any later run asks a hook; never awaited, a throw reported, nothing stored, so a crash right after the end loses the call (spec §8.8). A run held for its `afterRun` tasks keeps how it answered in `pi.live.run.afterRun.summary`
+- `HookApi.agent(context)`: a hook reads the conversation's agent as the asking task's phase resolved it (its offered `tools`, its `callable` tools, its extensions)
 
 ### Changed
 
 - The `powershell` tool runs commands with `POWERSHELL_TELEMETRY_OPTOUT=1` unless `prepare` set it: PowerShell 7 (`pwsh`) skips its startup telemetry, which saves ~25 ms of the ~330 ms each `pwsh` command takes to start
 - A code mode script whose deadline passed while it did not run ends with "Script timed out: its deadline passed while it was not running." (was "... while it was interrupted."), followed by the calls it made, as a failed script lists them, and its `details` list them too (they were empty)
+- The `codemode` extension says how to reach a tool only scripts may call when the model calls it directly: such a call failed with the bare "Tool X is not available", and models make it, since the `codemode` section names those tools. Its `tool_unavailable` diagnostic now reads "Tool X is not available as a direct tool call: call it from a codemode script, as `await tools.X(args)`" while the model is offered code mode and not the tool
+- The `read` tool names the file in an image result's diagnostic (`Read image file shots/a.png [image/png].` instead of `Read image file [image/png].`), so after several image reads the model can tell which image came from which file
 
 ### Fixed
 

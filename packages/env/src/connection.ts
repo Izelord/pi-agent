@@ -58,6 +58,11 @@ export interface RemoteInfo {
 	os: string;
 	arch: string;
 	home: string;
+	/**
+	 * Windows: the folder the user's local data is in (`LOCALAPPDATA`), as the daemon's environment says; absent on other
+	 * systems and from older daemons (`remoteUploadsDir` then takes the default).
+	 */
+	dataHome?: string;
 	tmpdir: string;
 	/** Path separator: `/`, or `\\` on Windows. */
 	separator: string;
@@ -561,7 +566,12 @@ function spawnTransport(
 ): Transport {
 	const [program, ...args] = command;
 	if (program === undefined) throw new RemoteError({ code: "spawn_error", message: "No daemon command" });
-	const child = spawn(program, [...args, "serve", "--token", token], { stdio: ["pipe", "pipe", "pipe"] });
+	// Without `windowsHide` a daemon started by a process without a console (Pi's detached worker) gets a console of its
+	// own, which Windows shows as a new window; with it and every stdio a pipe, libuv starts it with `CREATE_NO_WINDOW`.
+	const child = spawn(program, [...args, "serve", "--token", token], {
+		stdio: ["pipe", "pipe", "pipe"],
+		windowsHide: true,
+	});
 	child.once("error", (error) =>
 		events.end(
 			ready()

@@ -1,0 +1,371 @@
+/* The provider choice (provider-choice.tsx). The featured cards rest toned down and come alive on hover, focus and while
+ * signing in: OpenRouter's border and glow
+ * take its brand's grape (its own colour, light and dark: no Elanor token names it). Keyboard focus draws no browser
+ * ring on a card: it lights the card as hover does and adds the card's own ring outside it (OpenRouter's grape), 2px clear of the card. The card is its head (the press, or the status while signing in) and,
+ * for a provider with several ways to sign in, a fold under it holding Auth's ways: it grows open and folds shut (its
+ * rows' height, 250 ms) as the chevron turns down and back, both at once with reduced motion; the ways line up with
+ * the provider's name. A common provider's row folds them the same way. Cancel is a ghost text button on the card's own
+ * text colour, its keyboard focus Elanor's halo, as Elanor's buttons have. The standard rows are 3rem settings rows. Elanor's tokens; the
+ * design's few odd sizes (the cards' insets, the marks) stay as written. */
+
+.providers {
+	--row: var(--semantic-dimension-size-x-large);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.card {
+	--openrouter: light-dark(#7624f4, #9b6bff);
+	/* The head's start inset and its mark's width: the fold's ways start where the name does. */
+	--inset: var(--semantic-dimension-space-padding-large);
+	--mark: 2.25rem;
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100%;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+}
+
+.head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: var(--semantic-dimension-space-padding-large);
+	inline-size: 100%;
+	block-size: var(--row);
+	margin: 0;
+	padding-block: 0;
+	padding-inline: var(--inset) 0.625rem;
+	border: 0;
+	border-radius: inherit;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+}
+
+button.head {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+button.head:disabled {
+	cursor: default;
+}
+
+.head:focus-visible {
+	outline: none;
+}
+
+/* The fold: Auth's ways inside the card or row, their height growing from none. It clips rather than hides: a hidden
+ * overflow is a scroller, and Chrome's scroll anchoring scrolls it a pixel while it grows, so the ways' top line would
+ * hide under its edge until the grow ends; a clip can't scroll, so the line comes and goes with the height. */
+.fold {
+	display: grid;
+	grid-template-rows: 0fr;
+	transition: grid-template-rows 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fold[data-open] {
+	grid-template-rows: 1fr;
+}
+
+.folded {
+	min-block-size: 0;
+	overflow: clip;
+}
+
+/* In a card the ways start at the name (its rows' own inset taken off), a small gap under the last. */
+.card .folded {
+	padding-inline: calc(
+			var(--inset) +
+			var(--mark) +
+			var(--semantic-dimension-space-padding-large) -
+			var(--semantic-dimension-space-padding-small)
+		)
+		0.625rem;
+}
+
+.card .folded > * {
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+}
+
+.card[data-provider="openrouter"] {
+	border-color: color-mix(in oklab, var(--openrouter) 30%, var(--semantic-color-border-secondary));
+	--openrouter-glow: light-dark(
+		color-mix(in oklab, var(--openrouter) 40%, transparent),
+		color-mix(in oklab, var(--openrouter) 28%, transparent)
+	);
+	box-shadow: 0 6px 18px -14px color-mix(in oklab, var(--openrouter) 40%, transparent);
+	transition:
+		border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card[data-provider="openrouter"]:is(:has(> button.head:enabled:is(:active, :focus-visible)), [data-state]) {
+	border-color: color-mix(in oklab, var(--openrouter) 85%, var(--semantic-color-border-secondary));
+	box-shadow: 0 10px 24px -8px var(--openrouter-glow);
+	transition-duration: 250ms;
+}
+
+@media (hover: hover) {
+	.card[data-provider="openrouter"]:has(> button.head:enabled:hover) {
+		border-color: color-mix(in oklab, var(--openrouter) 85%, var(--semantic-color-border-secondary));
+		box-shadow: 0 10px 24px -8px var(--openrouter-glow);
+		transition-duration: 250ms;
+	}
+}
+
+/* OpenRouter's keyboard focus: a grape ring 2px clear of the card, over its lit glow. */
+.card[data-provider="openrouter"]:has(> button.head:enabled:focus-visible) {
+	box-shadow:
+		0 0 0 2px var(--semantic-color-background-canvas),
+		0 0 0 calc(2px + var(--semantic-dimension-border-width-focus-ring)) var(--openrouter),
+		0 10px 24px -8px var(--openrouter-glow);
+}
+
+.mark {
+	--provider-mark-size: 1.875rem;
+	display: grid;
+	place-items: center;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+}
+
+.text {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.title {
+	font-family: var(--semantic-font-family-ui);
+	font-size: 1.0625rem;
+	font-weight: 550;
+	line-height: 1.5rem;
+}
+
+/* The second line: the status while signing in and once signed in. */
+.status {
+	display: flex;
+	align-items: center;
+	min-block-size: 1.25rem;
+	color: light-dark(
+		color-mix(in oklab, var(--semantic-color-text-primary) 55%, var(--semantic-color-text-secondary)),
+		var(--semantic-color-text-primary)
+	);
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+.status svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	fill: currentColor;
+}
+
+.status {
+	gap: var(--semantic-dimension-space-padding-small);
+}
+
+.status[data-done] {
+	color: var(--semantic-color-text-positive);
+}
+
+/* OpenRouter's one line: the status takes the name's place and its line height. */
+.only .status {
+	min-block-size: 1.5rem;
+	line-height: 1.5rem;
+}
+
+.spinner {
+	inline-size: 1rem;
+	block-size: 1rem;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: var(--semantic-dimension-radius-full);
+	animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spinner {
+		animation-duration: 6s;
+	}
+}
+
+.end {
+	display: grid;
+	justify-items: end;
+	align-items: center;
+	min-inline-size: 1.25rem;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.end svg {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	fill: currentColor;
+}
+
+button.head:is(:active, :focus-visible) .end {
+	color: var(--semantic-color-text-primary);
+}
+
+@media (hover: hover) {
+	button.head:enabled:hover .end {
+		color: var(--semantic-color-text-primary);
+	}
+}
+
+/* The chevron turns down while the ways are open, and back as they fold. */
+.end svg,
+.rows > li > button > svg {
+	transition: rotate 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-state="choosing"] > .head .end svg,
+.rows > [data-state="choosing"] > button > svg {
+	rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fold,
+	.end svg,
+	.rows > li > button > svg {
+		transition: none;
+	}
+}
+
+/* Cancel: the word only, in the card's text colour; hover and press a quiet ghost fill; keyboard focus Elanor's halo. */
+.cancel {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2rem;
+	margin-inline-end: -0.25rem;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-text-primary);
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.875rem;
+	font-weight: 400;
+	line-height: 1.25rem;
+	white-space: nowrap;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+@media (width < 48rem) {
+	.cancel {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}
+
+@media (hover: hover) {
+	.cancel:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.cancel:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.cancel:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.rows > li {
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+/* The mark flies without its square. */
+.rowMark {
+	display: grid;
+}
+
+/* In a row the ways start at the name, past its mark's tile. */
+.rows .folded {
+	padding-inline: calc(
+			var(--semantic-dimension-space-padding-medium) +
+			1.75rem +
+			var(--semantic-dimension-space-padding-large) -
+			var(--semantic-dimension-space-padding-small)
+		)
+		var(--semantic-dimension-space-padding-medium);
+}
+
+.rows .folded > * {
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+}
+
+.name {
+	flex: 1 0 auto;
+	min-inline-size: 0;
+	font-family: var(--semantic-font-family-ui);
+	font-size: 1rem;
+	line-height: 1.5rem;
+}
+
+.more .name {
+	color: var(--semantic-color-text-link);
+}
+
+.how {
+	min-inline-size: 0;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	text-align: end;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.how[data-done] {
+	color: var(--semantic-color-text-positive);
+}
+
+@media (width < 40rem) {
+	.card {
+		--inset: 0.625rem;
+	}
+
+	.head {
+		padding-inline: var(--inset) var(--semantic-dimension-space-padding-medium);
+	}
+
+	.more .how {
+		display: none;
+	}
+}

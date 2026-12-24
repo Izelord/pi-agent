@@ -306,6 +306,9 @@ server.accept(webSocketLink(ws), { principal, limits: { part: 16 * MiB, decoded:
   close (`reload`) and the successor runs its factory. Consumers whose version the old attempt binds see the object
   `live` meanwhile. A wait of old work that its own old attempt blocks fails at once with `unavailable/reload_cycle`.
   A root opened inside a method takes the method's `ctx` (`withoutAbortSignal(ctx)`), so its calls are old work too.
+  An object old work creates is old work during its first activation (its opener's calls run on the open old
+  attempts); an object keeps its creator's context only for that activation, then only its telemetry
+  (`CreatorContext`), so a child that outlives its creator keeps no retired code.
 - `host.hold(Type, params, ctx, { readyTimeout? })`: a reference at once (`Reference<C>`: its `granted` is empty and its
   given members are all there until its first binding), which follows its object until released and never rejects: `loading`
   while the object activates, retries or is parked on dependencies under way, while there is no parent link or it is
@@ -372,7 +375,7 @@ server.accept(webSocketLink(ws), { principal, limits: { part: 16 * MiB, decoded:
   anything starts (`false`: broken `forbidden`; a throw: broken with that error). `resolve(address, context)` returns `{
   link, principal, trusted?, codec?, opened?, refused? }`, the address's link (role `route`; `opened(incarnation)` is
   called once at its handshake with the incarnation of the host at the other end, before anything else that host sent is
-  handled: the workers component records it); it runs at most once at a time per address, later holds wait for it, and
+  handled: an app's worker runner may record it); it runs at most once at a time per address, later holds wait for it, and
   `context` is aborted only when the host closes (a link it returns later is refused). A `resolve` whose holds were all
   released meanwhile finishes and its link is kept. A `resolve` that completes while the address is still suspended
   serves nobody (ERNDL-1293): a link is refused (the route calls `refused()`, then closes the link; neither may throw,

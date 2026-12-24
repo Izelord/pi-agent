@@ -132,14 +132,24 @@ describe("post-login model discovery", () => {
 		vi.restoreAllMocks();
 	});
 
-	async function startLogin() {
+	async function startLogin(initialIds: string[] = [], providerId = "openai") {
 		harness = await createHarness();
 		vi.useFakeTimers();
 		const session = harness.session;
 		const model = harness.getModel();
 		const unknownModel = { ...model, id: "unknown", provider: "unknown", api: "unknown" };
 		const currentModel = vi.spyOn(session, "model", "get").mockReturnValue(unknownModel);
-		const availableModels = vi.spyOn(session.modelRuntime, "getAvailableSnapshot").mockReturnValue([]);
+		const availableModels = vi
+			.spyOn(session.modelRuntime, "getAvailableSnapshot")
+			.mockReturnValue(initialIds.map((id) => ({ ...model, provider: providerId, id })));
+		if (providerId !== "openai") {
+			session.modelRuntime.registerNativeProvider({
+				...session.modelRuntime.getProvider(model.provider)!,
+				id: providerId,
+				getDefaultModelId: () => undefined,
+				refreshModels: async () => {},
+			});
+		}
 		let finishRefresh = () => {};
 		vi.spyOn(session.modelRuntime, "refresh").mockImplementation(
 			(options) =>
@@ -162,7 +172,7 @@ describe("post-login model discovery", () => {
 			maybeWarnAboutAnthropicSubscriptionAuth: vi.fn(),
 			ui: { requestRender: vi.fn() },
 		};
-		await complete.call(context, "openai", "OpenAI", "oauth", unknownModel);
+		await complete.call(context, providerId, providerId, "oauth", unknownModel);
 		expect(context.showStatus).toHaveBeenCalledWith(expect.stringContaining("Credentials saved"));
 		expect(context.showError).not.toHaveBeenCalled();
 		expect(setModel).not.toHaveBeenCalled();
@@ -171,8 +181,10 @@ describe("post-login model discovery", () => {
 			...context,
 			setModel,
 			currentModel,
-			async discover(ids: string[]) {
-				availableModels.mockReturnValue(ids.map((id) => ({ ...model, provider: "openai", id })));
+			async discover(ids: string[], defaultId?: string) {
+				availableModels.mockReturnValue(ids.map((id) => ({ ...model, provider: providerId, id })));
+				if (defaultId !== undefined)
+					vi.spyOn(session.modelRuntime.getProvider(providerId)!, "getDefaultModelId").mockReturnValue(defaultId);
 				finishRefresh();
 				await vi.advanceTimersByTimeAsync(0);
 			},
@@ -189,11 +201,46 @@ describe("post-login model discovery", () => {
 		expect(login.showError).not.toHaveBeenCalled();
 	});
 
+	it("waits for the account default even when a bundled model is available", async () => {
+		const login = await startLogin(["bundled"], "test-gateway");
+		await login.discover(["bundled", "team/recommended"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "team/recommended" }), {
+			persist: false,
+		});
+	});
+
 	it("reports a missing default model after refresh", async () => {
 		const login = await startLogin();
 		await login.discover(["fast", "powerful"]);
 		expect(login.setModel).not.toHaveBeenCalled();
 		expect(login.showError).toHaveBeenCalledWith(expect.stringContaining("is not available"));
+	});
+
+	it("honors a saved choice before the login recommendation", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.settingsManager.setDefaultModelAndProvider("test-gateway", "bundled");
+		await login.discover(["team/recommended", "bundled"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "bundled" }), {
+			persist: false,
+		});
+	});
+
+	it("restores a session model that first becomes available at login", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.sessionManager.appendModelChange("test-gateway", "previous");
+		login.session.settingsManager.setDefaultModelAndProvider("test-gateway", "saved");
+		await login.discover(["saved", "previous", "recommended"], "recommended");
+		expect(login.setModel).toHaveBeenCalledWith(expect.objectContaining({ id: "previous" }), { persist: false });
+	});
+
+	it("limits login selection to the custom gateway", async () => {
+		const login = await startLogin([], "test-gateway");
+		login.session.settingsManager.setDefaultModelAndProvider("another-gateway", "other");
+		await login.discover(["other", "team/recommended"], "team/recommended");
+		expect(login.setModel).toHaveBeenCalledWith(
+			expect.objectContaining({ provider: "test-gateway", id: "team/recommended" }),
+			{ persist: false },
+		);
 	});
 
 	it("reports an empty catalog only after refresh", async () => {

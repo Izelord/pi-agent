@@ -1,0 +1,60 @@
+// French catalog for pi.home.
+
+import { formatNumber, type MessagesOf, type Translation } from "@earendil-works/pi-roam/v1";
+import type { messages } from "@earendil-works/pi-roam/v1/home";
+
+const LIST = new Intl.ListFormat("fr", { type: "conjunction" });
+
+export const catalog = {
+	namespace: "pi.home",
+	locale: "fr",
+	messages: {
+		app: "Accueil",
+		taglineCraft: "Créez ce que vous voulez,",
+		taglineWith: "avec qui vous voulez,",
+		taglineWhere: "où vous voulez",
+		tagline: (phrases: readonly string[]) => phrases.join(" "),
+		heroLabel: (line: string) => `Pi Roam : ${line}`,
+		coding: "Programmation",
+		ready: "Prête",
+		mapLabel: "Votre Pi : ses apps et les éléments de Global",
+		slotLabel: "Un fournisseur de modèles : l’élément que vous ajoutez",
+		addingProvider: "Vous ajoutez un élément : un fournisseur de modèles.",
+		othersLine: (names: readonly string[]) => `Global en contient déjà d’autres, comme ${LIST.format(names)}.`,
+		showInGlobal: (name: string) => `${name} : l’afficher dans Global`,
+		addedLine: (name: string) => `Ajouté à Global : ${name}. Chaque projet et chaque session en dessous en hérite.`,
+		notSetUp: "Non configuré",
+		onlyThisDevice: "Uniquement sur cet appareil",
+		comingSoon: "Bientôt disponible",
+		pickProvider: "Choisir un fournisseur de modèles",
+		signInOpenRouter: "Se connecter avec OpenRouter",
+		moreProviders: "Autres fournisseurs de modèles",
+		allProviders: "Tous les fournisseurs de modèles",
+		orCompatible: "Ou un point de terminaison compatible",
+		showAllProviders: "Afficher tous les fournisseurs de modèles",
+		showFewerProviders: "Afficher moins de fournisseurs de modèles",
+		waitingSignIn: "En attente de votre connexion…",
+		cancel: "Annuler",
+		signedInModels: (count: number) =>
+			count <= 1 ? `Connecté · ${formatNumber(count)} modèle` : `Connecté · ${formatNumber(count)} modèles`,
+		signedIn: "Connecté",
+		connected: "Connecté",
+		sessionDefaults: "Valeurs par défaut des sessions",
+		global: "Global",
+		continue: "Continuer",
+		on: "Activées",
+		welcome: (name: string) => `Bienvenue, ${name}`,
+		squareInherited: (name: string) => `${name}, hérité`,
+		squareDisabledHere: (name: string) => `${name}, désactivé ici`,
+		models: "Modèles",
+		loadingModels: "Chargement des modèles…",
+		modelsUnavailable: "Modèles indisponibles",
+		noModels: "Aucun modèle disponible",
+		modelsCount: (count: number) => (count <= 1 ? `${formatNumber(count)} modèle` : `${formatNumber(count)} modèles`),
+		addProvider: "Ajouter un fournisseur",
+		addMoreProviders: "Ajouter d’autres fournisseurs",
+		backToModels: "Retour aux modèles",
+		guestLead: "Ouvrez dans une app ce qui est partagé avec vous",
+		guestNothing: "Rien sur ce Pi n’est encore partagé avec vous.",
+	} satisfies Partial<MessagesOf<typeof messages>>,
+} satisfies Translation;
